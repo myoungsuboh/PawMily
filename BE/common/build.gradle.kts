@@ -12,6 +12,7 @@ tasks.named("bootJar") { enabled = false }
 tasks.named("jar") { enabled = true }
 
 val mybatisVersion: String by project
+val jjwtVersion: String by project
 
 dependencies {
     // 공통 예외 처리기가 @RestControllerAdvice 를 쓰므로 web 이 필요.
@@ -21,4 +22,11 @@ dependencies {
 
     // UUID TypeHandler — 모든 테이블의 PK 가 UUID 이고 MyBatis 는 UUID 핸들러를 기본 제공하지 않는다
     api("org.mybatis.spring.boot:mybatis-spring-boot-starter:$mybatisVersion")
+
+    // 리소스 서비스 공통 JWT 검증 (skills/security/spring-security-security-backend.md 규칙 1)
+    // 8개 서비스가 같은 필터·CORS 정책을 공유한다
+    api("org.springframework.boot:spring-boot-starter-security")
+    api("io.jsonwebtoken:jjwt-api:$jjwtVersion")
+    runtimeOnly("io.jsonwebtoken:jjwt-impl:$jjwtVersion")
+    runtimeOnly("io.jsonwebtoken:jjwt-jackson:$jjwtVersion")
 }

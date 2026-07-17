@@ -129,6 +129,44 @@ role 을 무엇으로 둘지 스펙에 정의가 없다.
 역할 선택 단계에서 `PUT /users/{userId}/role` 로 확정한다.
 → **Phase 2 STOP 에서 사용자 확인 대상.**
 
+## 충돌 I — `unreadMessages` 의 데이터 출처가 설계에 없음 ⚠️
+**발견 Phase**: 3
+
+`GET /api/v1/users/{userId}/dashboard/sitter` 응답이 요구:
+```
+| unreadMessages | array | O | item: MessageSummary | 미확인 메시지 목록 (최신순) |
+예시: {"messageId": "uuid-789", "sender": "이보호자", "content": "안녕하세요"}
+```
+그러나 **`MessageSummary` 스키마도, Message 엔티티도, 메시징 API 도 설계 어디에도 없다.**
+(1_spack.md §2 Entities 20개 · IMPLEMENTATION-CHECKLIST Entities 20개 어디에도 Message 없음.
+ 35개 API 에도 메시지 송수신 API 없음. 화면 목록에도 채팅/메시지 화면 없음.)
+
+**가장 가까운 것**: `Notification` (ENT-08) — `userId`, `message`, `isRead`, `createdAt` 보유.
+`is_read=false` 인 알림이 곧 "미확인 메시지"에 대응한다고 보는 것이 자연스럽다.
+다만 `sender` 에 해당하는 필드가 Notification 에 없다.
+
+**현재 처리**: `notifications` 테이블에서 `is_read = false` 인 행을 최신순으로 조회해 매핑
+(`notificationId`→`messageId`, `message`→`content`). `sender` 는 파생 가능한 출처가 없어 제외.
+Phase 3 시점에는 알림이 아직 생성되지 않으므로 실제로 빈 배열이 반환된다 —
+이는 목(mock)이 아니라 **정직한 빈 결과**이며, Phase 12(알림 시스템)에서 데이터가 채워지면
+같은 쿼리가 그대로 값을 돌려준다.
+→ **Phase 3 STOP 에서 사용자 확인 대상.**
+
+## 충돌 J — 대시보드 API 가 소유하지 않은 애그리게이트를 읽어야 함
+**발견 Phase**: 3
+
+`GET /users/{id}/dashboard/owner` 는 `ongoingCare`(CareBooking) 와 `recommendedSitters`(Sitter) 를,
+`dashboard/sitter` 는 `newBookings`(CareBooking) 와 `upcomingSchedules`(CareSchedule) 를 요구한다.
+그런데 두 API 의 담당 서비스는 **펫 관리 서비스**(Pet 만 소유)이고,
+`3_architecture.md` §4 Connection Map 상 펫 관리 서비스의 outgoing 은
+**주 데이터베이스 · 캐시 저장소뿐** — 다른 서비스로의 호출 경로가 없다.
+
+**채택**: 두 문서(1_spack·3_architecture)가 이 API 에 대해서는 **서로 일치**하므로 문서를 그대로 따른다
+(DEC-02 의 예외 — 셔플 흔적이 없는 항목). 서비스 간 호출 경로가 설계에 없으므로,
+9개 서비스가 공유하는 DB-01 의 테이블을 직접 조회해 구성한다.
+이는 애그리게이트 경계를 넘는 읽기지만, **설계가 제공하는 유일한 경로**다.
+쓰기는 하지 않고 읽기 전용이며, 각 애그리게이트의 소유 서비스는 그대로 유지된다.
+
 ## 충돌 B — 알림 워커 포트 미정 ⚠️
 `3_architecture.md` SVC-11: `Port: 0 ⚠️ (Frontend 외엔 명세 필요)`
 그러나 Connection Map 상 6개 서비스가 알림 워커로 HTTP/REST(api-key) 호출을 보냄 → 포트 필요.

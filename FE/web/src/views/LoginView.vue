@@ -81,9 +81,9 @@ const selectRole = async (role: SelectableRole): Promise<void> => {
 </script>
 
 <template>
-  <v-container class="pa-6">
+  <VContainer class="pa-6">
     <div class="text-center mb-8">
-      <v-icon
+      <VIcon
         icon="mdi-paw"
         size="64"
         color="primary"
@@ -95,7 +95,7 @@ const selectRole = async (role: SelectableRole): Promise<void> => {
     </div>
 
     <!-- 에러는 인라인 표시 (http-client 규칙 5: 4xx 는 호출 화면이 처리) -->
-    <v-alert
+    <VAlert
       v-if="errorMessage"
       type="error"
       variant="tonal"
@@ -104,7 +104,7 @@ const selectRole = async (role: SelectableRole): Promise<void> => {
       @click:close="errorMessage = null"
     >
       {{ errorMessage }}
-    </v-alert>
+    </VAlert>
 
     <!-- ── 1단계: 소셜 로그인 ── -->
     <template v-if="step === 'login'">
@@ -112,7 +112,7 @@ const selectRole = async (role: SelectableRole): Promise<void> => {
         소셜 계정으로 간편하게 시작하세요
       </p>
 
-      <v-alert
+      <VAlert
         v-if="isStubMode"
         type="info"
         variant="tonal"
@@ -120,9 +120,9 @@ const selectRole = async (role: SelectableRole): Promise<void> => {
         class="mb-4 text-caption"
       >
         개발용 로그인 모드입니다. 실제 카카오·구글 키를 넣으면 자동으로 실제 로그인으로 바뀝니다.
-      </v-alert>
+      </VAlert>
 
-      <v-text-field
+      <VTextField
         v-if="isStubMode"
         v-model="stubEmail"
         label="테스트 이메일"
@@ -131,7 +131,7 @@ const selectRole = async (role: SelectableRole): Promise<void> => {
         :disabled="loading"
       />
 
-      <v-btn
+      <VBtn
         color="#FEE500"
         size="large"
         block
@@ -141,9 +141,9 @@ const selectRole = async (role: SelectableRole): Promise<void> => {
         @click="loginWithKakao"
       >
         카카오로 시작하기
-      </v-btn>
+      </VBtn>
 
-      <v-btn
+      <VBtn
         variant="outlined"
         size="large"
         block
@@ -152,7 +152,7 @@ const selectRole = async (role: SelectableRole): Promise<void> => {
         @click="loginWithGoogle"
       >
         구글로 시작하기
-      </v-btn>
+      </VBtn>
     </template>
 
     <!-- ── 2단계: 역할 선택 (story_06_2) ── -->
@@ -161,55 +161,55 @@ const selectRole = async (role: SelectableRole): Promise<void> => {
         어떤 목적으로 오셨나요?
       </p>
 
-      <v-card
+      <VCard
         class="mb-4"
         variant="outlined"
         :disabled="loading"
         @click="selectRole('pet_owner')"
       >
-        <v-card-item>
+        <VCardItem>
           <template #prepend>
-            <v-icon
+            <VIcon
               icon="mdi-account-heart"
               size="40"
               color="primary"
             />
           </template>
-          <v-card-title>보호자로 시작</v-card-title>
-          <v-card-subtitle>우리 아이를 돌봐줄 시터를 찾아요</v-card-subtitle>
-        </v-card-item>
-      </v-card>
+          <VCardTitle>보호자로 시작</VCardTitle>
+          <VCardSubtitle>우리 아이를 돌봐줄 시터를 찾아요</VCardSubtitle>
+        </VCardItem>
+      </VCard>
 
-      <v-card
+      <VCard
         variant="outlined"
         :disabled="loading"
         @click="selectRole('pet_sitter')"
       >
-        <v-card-item>
+        <VCardItem>
           <template #prepend>
-            <v-icon
+            <VIcon
               icon="mdi-hand-heart"
               size="40"
               color="secondary"
             />
           </template>
-          <v-card-title>시터로 시작</v-card-title>
-          <v-card-subtitle>펫을 돌보고 수입을 얻어요</v-card-subtitle>
-        </v-card-item>
-      </v-card>
+          <VCardTitle>시터로 시작</VCardTitle>
+          <VCardSubtitle>펫을 돌보고 수입을 얻어요</VCardSubtitle>
+        </VCardItem>
+      </VCard>
 
       <!-- POL-10: 네트워크 지연 시 로딩 스피너를 표시해야 한다 -->
       <div
         v-if="loading"
         class="text-center mt-6"
       >
-        <v-progress-circular
+        <VProgressCircular
           indeterminate
           color="primary"
         />
       </div>
     </template>
-  </v-container>
+  </VContainer>
 </template>
 
 <style scoped></style>

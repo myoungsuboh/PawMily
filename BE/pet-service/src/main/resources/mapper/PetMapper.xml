@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!--
+  PetMapper — pets 테이블 접근 SQL
+  skills/backEnd/RestController-spring-boot-rest.md 규칙 4: MyBatis Mapper XML + 동적 쿼리
+  skills/db/soft-delete-soft-delete-audit.md 규칙 4: 조회에는 항상 deleted_at IS NULL
+-->
+<mapper namespace="com.petcare.pet.dao.PetDao">
+
+    <resultMap id="petResultMap" type="com.petcare.pet.domain.Pet">
+        <id     property="id"              column="id"/>
+        <result property="ownerId"         column="owner_id"/>
+        <result property="name"            column="name"/>
+        <result property="species"         column="species"/>
+        <result property="breed"           column="breed"/>
+        <result property="birthDate"       column="birth_date"/>
+        <result property="gender"          column="gender"/>
+        <result property="neutered"        column="neutered"/>
+        <result property="personality"     column="personality"/>
+        <result property="walkHabits"      column="walk_habits"/>
+        <result property="notes"           column="notes"/>
+        <result property="medicalHistory"  column="medical_history"/>
+        <result property="profileImageUrl" column="profile_image_url"/>
+        <result property="createdAt"       column="created_at"/>
+        <result property="updatedAt"       column="updated_at"/>
+        <result property="deletedAt"       column="deleted_at"/>
+        <result property="createdBy"       column="created_by"/>
+        <result property="updatedBy"       column="updated_by"/>
+        <result property="deletedBy"       column="deleted_by"/>
+    </resultMap>
+
+    <sql id="petColumns">
+        id, owner_id, name, species, breed, birth_date, gender, neutered,
+        personality, walk_habits, notes, medical_history, profile_image_url,
+        created_at, updated_at, deleted_at, created_by, updated_by, deleted_by
+    </sql>
+
+    <insert id="insert" parameterType="com.petcare.pet.domain.Pet">
+        INSERT INTO pets (
+            id, owner_id, name, species, breed, birth_date, gender, neutered,
+            personality, walk_habits, notes, medical_history, profile_image_url, created_by
+        ) VALUES (
+            #{id}, #{ownerId}, #{name}, #{species}, #{breed}, #{birthDate}, #{gender}, #{neutered},
+            #{personality}, #{walkHabits}, #{notes}, #{medicalHistory}, #{profileImageUrl}, #{ownerId}
+        )
+    </insert>
+
+    <select id="findById" resultMap="petResultMap">
+        SELECT <include refid="petColumns"/>
+          FROM pets
+         WHERE id = #{id}
+           AND deleted_at IS NULL
+    </select>
+
+    <!--
+      마이 펫 화면 목록.
+      pagination-filtering 규칙 4: 정렬 없이 목록을 반환하지 않는다.
+      한 보호자의 펫 수는 소수라 페이지네이션 없이 전체를 준다 (규칙 1 의 '대용량' 조건에 해당하지 않음).
+    -->
+    <select id="findByOwnerId" resultMap="petResultMap">
+        SELECT <include refid="petColumns"/>
+          FROM pets
+         WHERE owner_id = #{ownerId}
+           AND deleted_at IS NULL
+         ORDER BY created_at DESC, id DESC
+    </select>
+
+    <!-- POL-07: 동일 보호자 내 이름+종 완전 일치 검사 (활성 레코드 한정) -->
+    <select id="existsByOwnerAndNameAndSpecies" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1
+              FROM pets
+             WHERE owner_id = #{ownerId}
+               AND name     = #{name}
+               AND species  = #{species}
+               AND deleted_at IS NULL
+            <if test="excludeId != null">
+               AND id &lt;&gt; #{excludeId}
+            </if>
+        )
+    </select>
+
+    <!--
+      PATCH 부분 수정 — 요청에 없는 필드는 건드리지 않는다 (규칙 4: 동적 쿼리).
+      updated_at 은 트리거가 자동 갱신한다 (soft-delete-audit 규칙 3).
+    -->
+    <update id="update" parameterType="com.petcare.pet.domain.Pet">
+        UPDATE pets
+        <set>
+            <if test="name            != null">name              = #{name},</if>
+            <if test="species         != null">species           = #{species},</if>
+            <if test="breed           != null">breed             = #{breed},</if>
+            <if test="birthDate       != null">birth_date        = #{birthDate},</if>
+            <if test="gender          != null">gender            = #{gender},</if>
+            <if test="neutered        != null">neutered          = #{neutered},</if>
+            <if test="personality     != null">personality       = #{personality},</if>
+            <if test="walkHabits      != null">walk_habits       = #{walkHabits},</if>
+            <if test="notes           != null">notes             = #{notes},</if>
+            <if test="medicalHistory  != null">medical_history   = #{medicalHistory},</if>
+            <if test="profileImageUrl != null">profile_image_url = #{profileImageUrl},</if>
+            updated_by = #{updatedBy}
+        </set>
+        WHERE id = #{id}
+          AND deleted_at IS NULL
+    </update>
+
+</mapper>

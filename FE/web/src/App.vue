@@ -11,16 +11,16 @@ const { message, visible } = storeToRefs(notification)
 </script>
 
 <template>
-  <v-app>
-    <v-main>
+  <VApp>
+    <VMain>
       <router-view />
-    </v-main>
+    </VMain>
 
     <!--
       전역 오류 알림 — 네트워크 단절·5xx 처럼 사용자가 손쓸 수 없는 오류만 여기로 온다
       (skills/frontEnd/http-client-api-standard.md 규칙 5)
     -->
-    <v-snackbar
+    <VSnackbar
       v-model="visible"
       color="error"
       :timeout="5000"
@@ -28,15 +28,15 @@ const { message, visible } = storeToRefs(notification)
     >
       {{ message }}
       <template #actions>
-        <v-btn
+        <VBtn
           variant="text"
           @click="notification.dismiss()"
         >
           닫기
-        </v-btn>
+        </VBtn>
       </template>
-    </v-snackbar>
-  </v-app>
+    </VSnackbar>
+  </VApp>
 </template>
 
 <style scoped></style>

@@ -15,8 +15,8 @@ const goToLogin = (): void => {
 </script>
 
 <template>
-  <v-container class="fill-height d-flex flex-column justify-center align-center text-center">
-    <v-icon
+  <VContainer class="fill-height d-flex flex-column justify-center align-center text-center">
+    <VIcon
       icon="mdi-paw"
       size="96"
       color="primary"
@@ -30,7 +30,7 @@ const goToLogin = (): void => {
       믿을 수 있는 펫시터와 우리 아이를 연결해 드려요
     </p>
 
-    <v-btn
+    <VBtn
       color="primary"
       size="large"
       block
@@ -38,8 +38,8 @@ const goToLogin = (): void => {
       @click="goToLogin"
     >
       시작하기
-    </v-btn>
-  </v-container>
+    </VBtn>
+  </VContainer>
 </template>
 
 <style scoped>

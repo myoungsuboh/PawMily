@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!--
+  DashboardMapper — 대시보드 조회 (읽기 전용, 여러 애그리게이트 횡단)
+  근거: _workspace/spec-conflicts.md 충돌 J
+
+  skills/backEnd/pagination-pagination-filtering.md
+    규칙 4: 기본 정렬을 항상 명시한다 (정렬 없이 목록을 반환하지 않는다)
+    규칙 5: limit 에 최대값을 둔다 (서비스 레이어에서 강제)
+  skills/db/soft-delete-soft-delete-audit.md 규칙 4: 조회에 deleted_at IS NULL
+-->
+<mapper namespace="com.petcare.pet.dao.DashboardDao">
+
+    <!-- ══ 보호자 대시보드 (story_08_1) ══ -->
+
+    <!-- 검색 필터 기본값: 가장 최근 등록한 펫의 종 -->
+    <select id="findPrimaryPetSpecies" resultType="string">
+        SELECT species
+          FROM pets
+         WHERE owner_id = #{ownerId}
+           AND deleted_at IS NULL
+         ORDER BY created_at DESC, id DESC
+         LIMIT 1
+    </select>
+
+    <!--
+      진행 중인 돌봄: 수락된(ACCEPTED) 예약 중 오늘이 돌봄 기간 안에 있는 건.
+      dailyLogArrived — 오늘 작성된 돌봄일지가 있는가 (story_08_1 "새로 들어온 돌봄일지" 표시용)
+    -->
+    <select id="findOngoingCare" resultType="com.petcare.pet.dto.OwnerDashboardResponse$OngoingCare">
+        SELECT b.id                       AS bookingId,
+               s.name                     AS sitterName,
+               EXISTS (
+                   SELECT 1 FROM daily_logs dl
+                    WHERE dl.care_booking_id = b.id
+                      AND dl.deleted_at IS NULL
+                      AND dl.log_time::date = CURRENT_DATE
+               )                          AS dailyLogArrived
+          FROM care_bookings b
+          JOIN sitters s ON s.id = b.sitter_id AND s.deleted_at IS NULL
+         WHERE b.owner_id = #{ownerId}
+           AND b.status   = 'ACCEPTED'
+           AND b.deleted_at IS NULL
+           AND CURRENT_DATE BETWEEN b.start_date AND b.end_date
+         ORDER BY b.start_date ASC, b.id ASC
+         LIMIT 1
+    </select>
+
+    <!--
+      추천 시터: 승인된 시터를 평점 높은 순으로.
+      story_08_1 은 추천 기준을 정의하지 않으므로, 설계에 존재하는 유일한 품질 신호인
+      후기 평점을 쓴다. 후기가 없는 시터도 노출되도록 LEFT JOIN.
+    -->
+    <select id="findRecommendedSitters" resultType="com.petcare.pet.dto.OwnerDashboardResponse$RecommendedSitter">
+        SELECT s.id                          AS sitterId,
+               s.name                        AS name,
+               ROUND(AVG(r.rating), 1)       AS rating
+          FROM sitters s
+          LEFT JOIN reviews r ON r.sitter_id = s.id AND r.deleted_at IS NULL
+         WHERE s.status = 'APPROVED'
+           AND s.deleted_at IS NULL
+         GROUP BY s.id, s.name
+         ORDER BY AVG(r.rating) DESC NULLS LAST, s.created_at DESC, s.id DESC
+         LIMIT #{limit}
+    </select>
+
+    <!-- ══ 시터 대시보드 (story_08_2) ══ -->
+
+    <!--
+      새 돌봄 신청: 아직 수락/거절하지 않은(PENDING) 건, 최신순.
+      sitters.user_id 로 조인 — 파라미터는 시터의 '사용자 ID' 다.
+    -->
+    <select id="findNewBookings" resultType="com.petcare.pet.dto.SitterDashboardResponse$CareBookingSummary">
+        SELECT b.id     AS bookingId,
+               u.email  AS ownerName,
+               p.name   AS petName
+          FROM care_bookings b
+          JOIN sitters s ON s.id = b.sitter_id AND s.deleted_at IS NULL
+          JOIN users   u ON u.id = b.owner_id  AND u.deleted_at IS NULL
+          JOIN pets    p ON p.id = b.pet_id    AND p.deleted_at IS NULL
+         WHERE s.user_id = #{sitterUserId}
+           AND b.status  = 'PENDING'
+           AND b.deleted_at IS NULL
+         ORDER BY b.created_at DESC, b.id DESC
+         LIMIT #{limit}
+    </select>
+
+    <!--
+      예정된 돌봄 일정: 이 시터가 맡은 예약에 연결된 펫의 앞으로의 일정.
+      care_schedules 는 펫 소유주가 등록하지만, 시터는 자기가 돌보는 펫의 일정을 봐야 한다
+      (story_08_2 "예정된 돌봄 일정").
+    -->
+    <select id="findUpcomingSchedules" resultType="com.petcare.pet.dto.SitterDashboardResponse$CareScheduleSummary">
+        SELECT DISTINCT
+               cs.id             AS scheduleId,
+               cs.scheduled_date AS date,
+               cs.type           AS type
+          FROM care_schedules cs
+          JOIN care_bookings b ON b.pet_id = cs.pet_id AND b.deleted_at IS NULL
+          JOIN sitters s       ON s.id = b.sitter_id   AND s.deleted_at IS NULL
+         WHERE s.user_id = #{sitterUserId}
+           AND b.status  = 'ACCEPTED'
+           AND cs.scheduled_date &gt;= CURRENT_DATE
+           AND cs.deleted_at IS NULL
+         ORDER BY cs.scheduled_date ASC, cs.id ASC
+         LIMIT #{limit}
+    </select>
+
+    <!--
+      미확인 메시지 — 충돌 I 참조.
+      설계에 Message 엔티티가 없어 notifications 의 미읽음 행을 매핑한다.
+      sender 는 Notification 에 대응 필드가 없어 채우지 않는다 (지어내지 않음).
+    -->
+    <select id="findUnreadMessages" resultType="com.petcare.pet.dto.SitterDashboardResponse$MessageSummary">
+        SELECT n.id      AS messageId,
+               NULL      AS sender,
+               n.message AS content
+          FROM notifications n
+         WHERE n.user_id = #{userId}
+           AND n.is_read = false
+           AND n.deleted_at IS NULL
+         ORDER BY n.created_at DESC, n.id DESC
+         LIMIT #{limit}
+    </select>
+
+</mapper>

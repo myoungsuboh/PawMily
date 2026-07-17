@@ -21,8 +21,11 @@ import org.springframework.context.annotation.ComponentScan;
  * </ul>
  */
 @SpringBootApplication
-// com.petcare.common 의 GlobalExceptionHandler 를 스캔 대상에 포함
-@ComponentScan(basePackages = {"com.petcare.userauth", "com.petcare.common"})
+// com.petcare.common.error 의 GlobalExceptionHandler 만 가져온다.
+// com.petcare.common.security 는 리소스 서비스(8개)용 공통 보안 설정이므로 제외한다 —
+// 이 서비스는 토큰을 '발급'하는 쪽이라 자체 SecurityConfig 를 쓴다.
+// 둘 다 스캔하면 SecurityFilterChain 빈이 중복 등록된다.
+@ComponentScan(basePackages = {"com.petcare.userauth", "com.petcare.common.error"})
 @ConfigurationPropertiesScan
 public class UserAuthApplication {
 

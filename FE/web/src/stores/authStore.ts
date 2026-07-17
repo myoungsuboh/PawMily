@@ -11,8 +11,9 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
-import { changeRoleApi, googleLoginApi, kakaoLoginApi } from '@/api/authApi'
+import { changeRoleApi, googleLoginApi, kakaoLoginApi, refreshTokenApi } from '@/api/authApi'
 import { getAccessToken, setAccessToken } from '@/api/client'
+import { readRole } from '@/api/jwt'
 import type { SelectableRole, UserRole } from '@/types/auth'
 
 export const useAuthStore = defineStore('auth', () => {
@@ -55,6 +56,35 @@ export const useAuthStore = defineStore('auth', () => {
     roleConfirmed.value = true
   }
 
+  /**
+   * 새로고침 후 세션 복구.
+   *
+   * <p>액세스 토큰은 메모리에만 있으므로 새로고침하면 사라진다 (규칙 6: 민감정보 영속화 금지).
+   * 대신 HttpOnly 쿠키의 리프레시 토큰으로 재발급받아 로그인 상태를 되살린다 —
+   * skills/frontEnd/routing-routing-auth.md 규칙 3:
+   * "재인증은 서버측 비밀(예: httpOnly 쿠키의 갱신 토큰)으로 재발급받는다"
+   *
+   * <p>이게 없으면 새로고침할 때마다 로그아웃되고, HttpOnly 쿠키를 둔 의미가 없어진다.
+   *
+   * @returns 복구 성공 여부. 쿠키가 없거나 만료됐으면 false (정상적인 비로그인 상태).
+   */
+  const restoreSession = async (): Promise<boolean> => {
+    if (isAuthenticated.value) return true
+    try {
+      const result = await refreshTokenApi()
+      userId.value = result.userId
+      setAccessToken(result.accessToken)
+      // role 은 갱신 응답에 없으므로 액세스 토큰에서 읽는다 (화면 분기용 — 규칙 5).
+      // 실제 권한 강제는 서버가 매 요청에서 다시 한다.
+      role.value = readRole(result.accessToken)
+      roleConfirmed.value = role.value !== null
+      return true
+    } catch {
+      // 쿠키 없음/만료 = 그냥 비로그인 상태다. 오류가 아니다.
+      return false
+    }
+  }
+
   /** 로그아웃 / 세션 만료 */
   const clear = (): void => {
     userId.value = null
@@ -73,6 +103,7 @@ export const useAuthStore = defineStore('auth', () => {
     loginWithGoogle,
     loginWithKakao,
     selectRole,
+    restoreSession,
     clear,
   }
 })

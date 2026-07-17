@@ -42,6 +42,17 @@ mybatis:
     default-statement-timeout: 3
     jdbc-type-for-null: NULL
 
+# ── 서비스 고유 설정 ──
+petcare:
+  jwt:
+    # 토큰 발급은 사용자 인증 서비스(SVC-08)만 한다. 여기서는 같은 키로 서명 검증만 수행한다
+    # (skills/security/spring-security-security-backend.md 규칙 1).
+    # 기본값 없음 — 미설정 시 기동 실패 (env-secrets-management 규칙 3: fail-fast)
+    secret: ${JWT_SECRET}
+  cors:
+    # 규칙 2: CORS 허용 출처를 명시하고 와일드카드를 금지한다
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+
 server:
   port: ${PET_SERVICE_PORT:8082}
   shutdown: graceful
