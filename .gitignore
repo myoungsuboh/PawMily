@@ -1,0 +1,92 @@
+# ── 시크릿 (절대 커밋 금지 — skills/core/git-git-workflow.md 규칙 6, skills/security/env-secrets-management.md) ──
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+secrets/
+**/application-local.yml
+**/application-secret.yml
+
+# ── Java / Gradle 빌드 산출물 ──
+build/
+!**/src/**/build/
+out/
+bin/
+!**/src/**/bin/
+target/
+.gradle/
+gradle-app.setting
+*.class
+*.jar
+*.war
+*.ear
+# Gradle wrapper 는 반드시 커밋한다 — 없으면 clone 후 ./gradlew 빌드가 불가능하다.
+# 슬래시가 포함된 gitignore 패턴은 .gitignore 위치(저장소 루트)에 고정되므로
+# 'gradle/wrapper/*.jar' 로는 BE/gradle/wrapper/ 를 못 잡는다. '**/' 로 임의 깊이를 매칭한다.
+!**/gradle/wrapper/gradle-wrapper.jar
+!**/gradle/wrapper/gradle-wrapper.properties
+hs_err_pid*
+replay_pid*
+
+# ── Node / Vue ──
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.local
+coverage/
+.nyc_output/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ── Android ──
+FE/app/android/.gradle/
+FE/app/android/build/
+FE/app/android/app/build/
+FE/app/android/local.properties
+FE/app/android/captures/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# ── iOS / Xcode ──
+FE/app/ios/build/
+FE/app/ios/Pods/
+FE/app/ios/*.xcworkspace/xcuserdata/
+FE/app/ios/**/xcuserdata/
+DerivedData/
+*.ipa
+*.dSYM.zip
+
+# ── IDE ──
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+!.vscode/extensions.json
+.project
+.classpath
+.settings/
+nbproject/private/
+
+# ── OS ──
+.DS_Store
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+
+# ── 로그 / 임시 ──
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+*.pid
+*.seed

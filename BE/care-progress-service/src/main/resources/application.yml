@@ -1,0 +1,67 @@
+# SVC-06 돌봄 진행 서비스
+#
+# 시크릿은 환경변수로 런타임 주입 — 파일에 하드코딩하지 않음
+# (skills/security/env-secrets-management.md 규칙 1)
+
+spring:
+  application:
+    name: care-progress-service
+
+  datasource:
+    url: ${DATASOURCE_URL:jdbc:postgresql://localhost:5432/petcare}
+    username: ${DATASOURCE_USERNAME:petcare}
+    password: ${DATASOURCE_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 3000
+
+  jpa:
+    hibernate:
+      # 스키마는 Flyway 가 소유 — JPA 가 스키마를 바꾸지 않도록 validate 고정
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          time_zone: UTC
+
+  # 마이그레이션 소유권은 BE/db-migration 한 곳에 집중.
+  # 9개 서비스가 DB-01 하나를 공유하므로 각자 Flyway 를 돌리면 동시 실행 시 충돌.
+  # (skills/db/flyway-db-migration-flyway.md — 형상 관리는 Flyway 단일 경로로)
+  flyway:
+    enabled: false
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2000ms
+
+server:
+  port: ${CARE_PROGRESS_SERVICE_PORT:8086}
+  shutdown: graceful
+
+# 헬스체크 (3_architecture.md 구현 체크리스트 "헬스체크 / 로깅 / 메트릭")
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+      probes:
+        enabled: true
+  health:
+    redis:
+      enabled: true
+    db:
+      enabled: true
+
+logging:
+  level:
+    root: INFO
+    com.petcare: DEBUG
