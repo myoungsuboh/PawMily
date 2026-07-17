@@ -1,0 +1,42 @@
+package com.petcare.common.error;
+
+import org.springframework.http.HttpStatus;
+
+/**
+ * 스펙에 정의된 에러 코드.
+ *
+ * <p>모든 값은 {@code 1_spack.md} 각 API 의 "에러 응답 (Error cases)" 표에서 그대로 가져온 것이다.
+ * 코드·메시지·HTTP 상태를 임의로 만들지 않는다 (CLAUDE.md 규칙 3: 요구사항을 지어내지 말 것).
+ */
+public enum ErrorCode {
+
+    // ── 공통 ──
+    INVALID_INPUT(HttpStatus.BAD_REQUEST, "잘못된 입력값입니다"),
+    AUTH_REQUIRED(HttpStatus.UNAUTHORIZED, "인증이 필요합니다"),
+    INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "요청을 처리할 수 없습니다"),
+
+    // ── 인증 (POST /auth/social/{google,kakao}/login) ──
+    INVALID_TOKEN(HttpStatus.BAD_REQUEST, "유효하지 않은 인증 토큰입니다"),
+    SOCIAL_SERVICE_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "소셜 로그인에 실패했습니다"),
+
+    // ── 사용자 (PUT /users/{userId}/role) ──
+    INVALID_ROLE(HttpStatus.BAD_REQUEST, "유효하지 않은 역할입니다"),
+    FORBIDDEN_OWNER(HttpStatus.FORBIDDEN, "권한이 없습니다"),
+    USER_NOT_FOUND(HttpStatus.NOT_FOUND, "사용자를 찾을 수 없습니다");
+
+    private final HttpStatus status;
+    private final String message;
+
+    ErrorCode(HttpStatus status, String message) {
+        this.status = status;
+        this.message = message;
+    }
+
+    public HttpStatus status() {
+        return status;
+    }
+
+    public String message() {
+        return message;
+    }
+}

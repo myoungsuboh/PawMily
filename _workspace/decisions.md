@@ -77,6 +77,34 @@ WSL2 localhost 포워딩으로 `127.0.0.1:5432` / `127.0.0.1:6379` 도달 확인
 
 ---
 
+## DEC-05 — 토큰 갱신 엔드포인트 추가 (스펙 외)
+**결정**: `POST /api/v1/auth/token/refresh` 를 추가한다.
+
+**근거** — `1_spack.md` 의 35개 API 목록에는 없으나, 아래 4곳이 갱신 경로를 요구한다:
+1. `00-ORCHESTRATOR` Task 2.1 — "JWT 토큰 발급 및 **갱신** 로직"
+2. `skills/security/spring-security-security-backend.md` 규칙 3 — "리프레시 토큰은 회전 방식으로 재발급"
+3. `skills/security/jwt-jwt-refresh-rotation.md` 전체 — 회전 자체가 갱신 경로를 전제
+4. `skills/frontEnd/http-client-api-standard.md` 규칙 3 — "401 시 토큰 갱신을 1회 시도하고 원래 요청 재시도"
+
+이 엔드포인트가 없으면 로그인 응답의 `refreshToken` 이 쓸 데가 없어진다.
+→ Phase 2 STOP 에서 사용자에게 보고.
+
+## DEC-06 — 소셜 로그인 개발용 스텁 (사용자 확인 완료)
+**결정 (사용자 확인)**: 실제 Google/Kakao 키 발급 전까지 **개발용 로그인 경로**로 진행한다.
+
+**구현**:
+| 항목 | 내용 |
+|---|---|
+| 실제 연동 코드 | **그대로 구현되어 있음** — `GoogleTokenVerifier`(ID token 서명·audience·만료 검증), `KakaoTokenVerifier`(kapi.kakao.com 사용자 정보 API 호출) |
+| 스텁 | `StubSocialVerifier` — `local-stub-social` 프로필에서만 등록 |
+| 전환 방법 | `.env` 에 `GOOGLE_CLIENT_ID` 등 실제 키를 넣고 `local-stub-social` 프로필을 끄면 **코드 수정 없이** 실제 검증기로 자동 교체 (실제 검증기는 `@Profile("!local-stub-social")`) |
+| 운영 유입 차단 | `StubSocialConfig.guardAgainstProduction()` — 활성 프로필에 prod/staging 이 섞이면 **기동 실패** |
+| 스텁 토큰 형식 | `stub:<socialId>:<email>` — 형식이 틀리면 실제 제공자와 동일하게 400 INVALID_TOKEN (에러 경로도 검증됨) |
+
+**주 경로는 진짜다**: 로그인 화면 → 실제 REST 호출 → 실제 JWT 발급/회전 → 실제 PostgreSQL 저장.
+대체되는 것은 제3자 OAuth 제공자뿐이므로 orchestrator 의
+"every screen ships wired to the real BE API" 규칙에 위배되지 않는다.
+
 ## DEC-04 — Node 18 (EOL) 유지 ⚠️ 사용자 확인 필요
 **현재 상태**: Node 18.20.4 사용 중. **2025년 4월에 EOL(지원 종료)** 된 버전이라 보안 패치가 나오지 않음.
 

@@ -1,15 +1,10 @@
 // SVC-05 돌봄 일정 서비스
 // 책임 Aggregate: CareSchedule (AGG-04)
 // 3_architecture.md §2 기준 — Tech Stack: Spring Boot
+//
+// 공통 의존성(Web/Validation/Actuator/MyBatis/PostgreSQL/Redis/Lombok)은
+// 루트 build.gradle.kts 의 subprojects 블록에 정의되어 있다.
 
-dependencies {
-    // 데이터 영속화 — 주 데이터베이스 (DB-01, JDBC/TCP)
-    implementation("org.springframework.boot:spring-boot-starter-data-jpa")
-    runtimeOnly("org.postgresql:postgresql")
-
-    // 캐시 및 실시간 데이터 저장소 (DB-02, RESP/TCP)
-    implementation("org.springframework.boot:spring-boot-starter-data-redis")
-}
 
 tasks.named<org.springframework.boot.gradle.tasks.bundling.BootJar>("bootJar") {
     archiveFileName.set("care-schedule-service.jar")

@@ -4,6 +4,13 @@
 
 rootProject.name = "petcare-backend"
 
+// ── 공유 라이브러리 ──
+// 9개 서비스가 동일한 응답 포맷·에러 처리를 쓰도록 한 곳에 모은다.
+// (skills/backEnd/RestController-spring-boot-rest.md 규칙 5 "공통 포맷 ApiResponse",
+//  00-ORCHESTRATOR Task 13.2 "공통 에러 처리, 구조화된 로깅")
+// 서비스가 아니라 라이브러리이므로 3_architecture.md §2 의 서비스 목록에는 포함되지 않는다.
+include("common")
+
 // ── Backend API 서비스 (3_architecture.md §2) ──
 include("user-auth-service")      // SVC-08 사용자 인증 서비스   — owns User (AGG-09)
 include("pet-service")            // SVC-10 펫 관리 서비스       — owns Pet (AGG-08)

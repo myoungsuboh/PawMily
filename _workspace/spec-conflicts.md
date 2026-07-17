@@ -76,6 +76,59 @@
 - `POST /api/v1/auth/social/kakao/login — 소셜 로그인 | 돌봄 예약 서비스 | "시터 대시보드 돌봄 신청/일정 관련 비즈니스 로직 담당"`
 → 생성 과정에서 행이 뒤섞인 버그로 판단됨. 추측으로 메우지 말 것.
 
+## 충돌 A-2 — Screen ↔ API 매핑도 같은 방식으로 뒤섞임 (충돌 A 와 동일 버그)
+**발견 Phase**: 2
+
+`1_spack.md` §5 Screens 의 "호출 API" 목록이 각 화면의 **설명·Story·다음 화면**과 어긋남.
+API ID → endpoint 매핑 자체는 §1 의 문서 순서와 정확히 일치하여 **정상**이므로,
+뒤섞인 것은 **Screen → API ID 배정**이다. 화면별 API 개수는 보존된 채 ID 만 섞였다.
+
+### 근거 (설명과 호출 API 가 정면으로 안 맞는 예)
+| 화면 | 설명 (권위) | 문서상 호출 API | 명백한 모순 |
+|---|---|---|---|
+| SCREEN-01 결제 | "결제 수단을 선택하고 결제를 진행" | API-19 `PATCH /sitters/{id}/status` | 결제 화면이 시터 심사를 승인? |
+| SCREEN-02 로그인/가입 | "소셜 로그인 버튼과 역할 선택 옵션" | API-26/25/34 (대시보드 조회, 정기돌봄 신청) | 로그인 화면에 로그인 API 가 없음 |
+| SCREEN-09 시터 마이페이지 | "시터의 수입 및 정산 내역을 표시" | API-03 `POST /careschedules` | 수입 조회 화면이 돌봄일정을 등록? |
+| SCREEN-15 돌봄 일정 | "일정 목록을 표시하고 일정을 추가" | API-11 `POST .../checkout` | 일정 화면이 체크아웃? |
+| SCREEN-16 정기 돌봄 설정 | "반복 요일, 기간, 시간 설정" | API-21 카카오 로그인, API-32 분쟁 상태 변경 | 정기돌봄 설정에 정기돌봄 API 가 없음 |
+
+### 적용 기준 (DEC-02 와 동일 — 사용자 승인된 "상식적인 배치" 원칙)
+화면의 **설명 + 구현 Story + 다음 화면**을 권위로 삼아 재배정한다.
+
+| 화면 | 경로 | 올바른 호출 API |
+|---|---|---|
+| SCREEN-01 결제 | `/payment` | API-27 `POST /payments` |
+| SCREEN-02 로그인/가입 | `/auth/login` | API-20 google login, API-21 kakao login, API-22 `PUT /users/{id}/role` |
+| SCREEN-03 마이 펫 | `/my-pets` | API-01 `POST /pets`, API-02 `PATCH /pets/{id}` |
+| SCREEN-04 보호자 메인 | `/owner/dashboard` | API-25 `GET /users/{id}/dashboard/owner` |
+| SCREEN-05 사전 미팅 예약 | `/carebookings/{id}/premeeting` | API-23 `POST .../premeetings`, API-24 `PATCH /premeetings/{id}/status` |
+| SCREEN-06 서비스 인트로 | `/intro` | (없음 — 정적 화면. 문서도 API 없음으로 일치) |
+| SCREEN-07 시터 검색 | `/sitter/search` | API-04 `GET /sitters` ✅ 문서와 일치 |
+| SCREEN-08 시터 등록 및 심사 | `/sitter/registration` | API-18 `POST /sitters/registrations`, API-19 `PATCH /sitters/{id}/status` |
+| SCREEN-09 시터 마이페이지 | `/sitter/mypage` | API-30 `GET /sitters/{id}/earnings` |
+| SCREEN-10 시터 메인 | `/sitter/dashboard` | API-26 `GET /users/{id}/dashboard/sitter` |
+| SCREEN-11 시터 프로필 상세 | `/sitter/{id}/profile` | API-05 `GET /sitters/{id}` ✅ (문서의 API-12 timeline 은 오배정) |
+| SCREEN-12 단골 시터 목록 | `/favorite-sitters` | API-33 `GET /users/{id}/favorite-sitters` |
+| SCREEN-13 돌봄 신청 | `/carebookings/apply` | API-06 `POST /carebookings` |
+| SCREEN-14 돌봄 상세 | `/carebookings/{id}/detail` | API-12 timeline, API-07 accept, API-08 dailylogs, API-09 reviews, API-10 checkin, API-11 checkout, API-13 walks, API-14 walks/end, API-15 walks/start, API-16 dailysummary, API-17 sendtime, API-31 disputes |
+| SCREEN-15 돌봄 일정 | `/care-schedules` | API-03 `POST /careschedules` |
+| SCREEN-16 정기 돌봄 설정 | `/recurring-carebookings/settings` | API-34 `POST /recurring-carebookings`, API-35 `PATCH .../sessions/{sid}/skip` |
+
+> 감사 시 주의: `IMPLEMENTATION-CHECKLIST.md` 의 Screen 항목에 적힌 API ID 목록도
+> 이 셔플을 그대로 물려받았다. 체크는 **위 표 기준**으로 한다.
+
+## 충돌 H — 신규 가입 시 role 초기값 미정 ⚠️
+**발견 Phase**: 2
+
+story_06_2 는 "신규 사용자는 회원가입 시 보호자 또는 시터 역할을 **선택**"이라고 한다.
+그러나 `1_spack.md` ENT-18 의 `role` 은 **필수(O)** 이고 enum 에 '미선택' 값이 없다.
+소셜 로그인 응답(`{userId, accessToken, refreshToken}`)에도 role 이 없어, 가입 직후 시점에
+role 을 무엇으로 둘지 스펙에 정의가 없다.
+
+**현재 처리**: 신규 가입 시 `pet_owner` 로 시작하고, 로그인/가입 화면(SCREEN-02)의
+역할 선택 단계에서 `PUT /users/{userId}/role` 로 확정한다.
+→ **Phase 2 STOP 에서 사용자 확인 대상.**
+
 ## 충돌 B — 알림 워커 포트 미정 ⚠️
 `3_architecture.md` SVC-11: `Port: 0 ⚠️ (Frontend 외엔 명세 필요)`
 그러나 Connection Map 상 6개 서비스가 알림 워커로 HTTP/REST(api-key) 호출을 보냄 → 포트 필요.
@@ -119,6 +172,36 @@ IMPLEMENTATION-CHECKLIST 가 `Entities(20)` 와 `Domain Entities(9)` 를 **각�
 | Refund | 7속성 (bookingId, reason) | 6속성 (refundPolicy) | 양쪽 모두 포함 |
 | Settlement | 6속성 (settlementDate) | 6속성 (paidAt) | 양쪽 모두 포함 |
 | RecurringCareBookingSession | 6속성 (skipReason) | 5속성 (sitterUnavailable) | 양쪽 모두 포함 |
+
+## 충돌 F — AuthToken 원문 저장 (스펙) vs 해시 저장 (skills) ★보안
+**발견 Phase**: 2
+
+| 소스 | 요구 |
+|---|---|
+| `1_spack.md` ENT-01 / `2_ddd.md` DENT-09 | AuthToken 속성에 `accessToken`, `refreshToken` 나열 → 원문 저장으로 읽힘 |
+| `skills/security/jwt-jwt-refresh-rotation.md` 규칙 4 | "리프레시 토큰 원문이 아니라 해시(SHA-256)만 서버에 저장한다: DB가 유출돼도 토큰을 그대로 쓸 수 없다" |
+| 〃 규칙 5 | "액세스 토큰은 메모리에… localStorage는 금지한다" → 서버가 액세스 토큰을 보관할 이유 없음 |
+| `POL-20` | 모든 사용자 개인 정보는 암호화되어 저장되어야 한다 |
+
+**채택: skills 우선** — CLAUDE.md 규칙 4("skills/ 규칙을 따르고 절대 위반하지 마세요").
+- `access_token` 컬럼 **제거** — stateless JWT 는 서버 보관이 불필요하고, 보관 자체가 유출 표면이 됨
+- `refresh_token` 원문 **제거** → `refresh_token_hash` (SHA-256 hex 64자)
+- 회전/재사용 탐지/패밀리 무효화를 위해 `family_id`, `used_at`, `revoked_at`, `absolute_expires_at` 추가
+→ `V2__auth_token_rotation.sql`
+
+**체크리스트 영향**: `Entity AuthToken (속성 5개)` / `Domain Entity AuthToken (속성 5개)` 항목은
+엔티티 자체는 구현되나 속성 구성이 스펙과 다름(보안 규칙 우선). 감사 시 이 사유를 명시한다.
+
+## 충돌 G — 응답 포맷: 공통 래퍼(ApiResponse) vs 스펙의 원시 응답
+| 소스 | 요구 |
+|---|---|
+| `1_spack.md` 각 API 응답 본문 | 예: `{"userId": "...", "accessToken": "...", "refreshToken": "..."}` (래퍼 없음) |
+| `skills/backEnd/RestController-spring-boot-rest.md` 규칙 5 | "응답은 공통 포맷 ApiResponse로 감싸 반환한다" |
+| `skills/frontEnd/http-client-api-standard.md` 규칙 4 | "서버 공통 래퍼(예: `{ data, ... }`)를 응답 인터셉터에서 풀어 실제 데이터만 호출부에 넘긴다" |
+
+**채택: 공통 래퍼 + FE 인터셉터 언랩** — BE·FE 두 skills 가 서로를 전제하며 일치함.
+전송 포맷은 `{success, data, error}`, FE 인터셉터가 `data` 를 벗겨내므로
+**호출부가 보는 모양은 `1_spack.md` 의 응답 본문과 정확히 일치**한다 → 두 요구를 모두 만족.
 
 ## Review 애그리게이트 위치 (경미)
 - `3_architecture.md`: 시터 관리 서비스가 Review 를 owned_aggregate 로 소유

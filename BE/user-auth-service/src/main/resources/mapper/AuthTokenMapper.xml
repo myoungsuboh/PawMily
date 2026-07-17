@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!--
+  AuthTokenMapper — auth_tokens 테이블 접근 SQL
+  skills/security/jwt-jwt-refresh-rotation.md 규칙 1(회전) 2(재사용 탐지) 3(패밀리 무효화) 4(해시 저장)
+-->
+<mapper namespace="com.petcare.userauth.dao.AuthTokenDao">
+
+    <resultMap id="authTokenResultMap" type="com.petcare.userauth.domain.AuthToken">
+        <id     property="id"                column="id"/>
+        <result property="userId"            column="user_id"/>
+        <result property="familyId"          column="family_id"/>
+        <result property="refreshTokenHash"  column="refresh_token_hash"/>
+        <result property="expiresAt"         column="expires_at"/>
+        <result property="absoluteExpiresAt" column="absolute_expires_at"/>
+        <result property="usedAt"            column="used_at"/>
+        <result property="revokedAt"         column="revoked_at"/>
+        <result property="revokedReason"     column="revoked_reason"/>
+        <result property="createdAt"         column="created_at"/>
+        <result property="updatedAt"         column="updated_at"/>
+        <result property="deletedAt"         column="deleted_at"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.petcare.userauth.domain.AuthToken">
+        INSERT INTO auth_tokens (
+            id, user_id, family_id, refresh_token_hash,
+            expires_at, absolute_expires_at, created_by
+        ) VALUES (
+            #{id}, #{userId}, #{familyId}, #{refreshTokenHash},
+            #{expiresAt}, #{absoluteExpiresAt}, #{userId}
+        )
+    </insert>
+
+    <!--
+      재사용 탐지(규칙 2)를 위해 소비/폐기된 행도 반환해야 한다.
+      used_at/revoked_at 조건을 걸면 도난 토큰이 '없음'으로 보여 탐지가 불가능해진다.
+    -->
+    <select id="findByRefreshTokenHash" resultMap="authTokenResultMap">
+        SELECT id, user_id, family_id, refresh_token_hash,
+               expires_at, absolute_expires_at, used_at, revoked_at, revoked_reason,
+               created_at, updated_at, deleted_at
+          FROM auth_tokens
+         WHERE refresh_token_hash = #{hash}
+           AND deleted_at IS NULL
+    </select>
+
+    <!--
+      회전 — 1회용 보장 (규칙 1).
+      used_at IS NULL 조건을 WHERE 에 두어, 동시에 두 요청이 같은 토큰을 쓰면
+      한쪽만 1행을 갱신하고 다른 쪽은 0행을 받는다 (DB 원자성 기반 낙관적 제어).
+      호출부는 반환값이 0 이면 경합에서 졌거나 이미 소비된 것으로 처리한다.
+    -->
+    <update id="markUsed">
+        UPDATE auth_tokens
+           SET used_at        = #{now},
+               revoked_at     = #{now},
+               revoked_reason = 'ROTATED'
+         WHERE id = #{id}
+           AND used_at    IS NULL
+           AND revoked_at IS NULL
+           AND deleted_at IS NULL
+    </update>
+
+    <!-- 패밀리 전체 폐기 (규칙 3). 이미 폐기된 행은 사유를 덮어쓰지 않는다. -->
+    <update id="revokeFamily">
+        UPDATE auth_tokens
+           SET revoked_at     = #{now},
+               revoked_reason = #{reason}
+         WHERE family_id  = #{familyId}
+           AND revoked_at IS NULL
+           AND deleted_at IS NULL
+    </update>
+
+    <!-- 사용자 전체 폐기 (규칙 7). -->
+    <update id="revokeAllForUser">
+        UPDATE auth_tokens
+           SET revoked_at     = #{now},
+               revoked_reason = #{reason}
+         WHERE user_id    = #{userId}
+           AND revoked_at IS NULL
+           AND deleted_at IS NULL
+    </update>
+
+    <select id="countUsableInFamily" resultType="int">
+        SELECT count(*)
+          FROM auth_tokens
+         WHERE family_id = #{familyId}
+           AND used_at    IS NULL
+           AND revoked_at IS NULL
+           AND deleted_at IS NULL
+           AND expires_at          &gt; #{now}
+           AND absolute_expires_at &gt; #{now}
+    </select>
+
+</mapper>

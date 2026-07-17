@@ -13,6 +13,7 @@ plugins {
 
 val springBootVersion: String by project
 val javaVersion: String by project
+val mybatisVersion: String by project
 
 allprojects {
     group = "com.petcare"
@@ -52,10 +53,20 @@ subprojects {
         "implementation"("org.springframework.boot:spring-boot-starter-validation")    // skills/backEnd/validation-validation-bean.md
         "implementation"("org.springframework.boot:spring-boot-starter-actuator")      // 헬스체크 (3_architecture 구현 체크리스트)
 
+        // 데이터 영속화 — 주 데이터베이스 DB-01 (JDBC/TCP). 9개 서비스 전부 연결됨 (§4 Connection Map).
+        // MyBatis: skills/backEnd/RestController-spring-boot-rest.md 규칙 4
+        //   "DB 접근은 MyBatis Mapper XML로 분리하고 동적 쿼리를 사용한다"
+        "implementation"("org.mybatis.spring.boot:mybatis-spring-boot-starter:$mybatisVersion")
+        "runtimeOnly"("org.postgresql:postgresql")
+
+        // 캐시 및 실시간 데이터 저장소 DB-02 (RESP/TCP). 9개 서비스 전부 연결됨 (§4).
+        "implementation"("org.springframework.boot:spring-boot-starter-data-redis")
+
         "compileOnly"("org.projectlombok:lombok")
         "annotationProcessor"("org.projectlombok:lombok")
 
         "testImplementation"("org.springframework.boot:spring-boot-starter-test")
+        "testImplementation"("org.mybatis.spring.boot:mybatis-spring-boot-starter-test:$mybatisVersion")
         "testRuntimeOnly"("org.junit.platform:junit-platform-launcher")
     }
 

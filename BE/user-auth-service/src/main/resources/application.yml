@@ -16,17 +16,6 @@ spring:
       maximum-pool-size: 10
       connection-timeout: 3000
 
-  jpa:
-    hibernate:
-      # 스키마는 Flyway 가 소유 — JPA 가 스키마를 바꾸지 않도록 validate 고정
-      ddl-auto: validate
-    open-in-view: false
-    properties:
-      hibernate:
-        format_sql: true
-        jdbc:
-          time_zone: UTC
-
   # 마이그레이션 소유권은 BE/db-migration 한 곳에 집중.
   # 9개 서비스가 DB-01 하나를 공유하므로 각자 Flyway 를 돌리면 동시 실행 시 충돌.
   # (skills/db/flyway-db-migration-flyway.md — 형상 관리는 Flyway 단일 경로로)
@@ -39,6 +28,44 @@ spring:
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:}
       timeout: 2000ms
+
+# MyBatis (skills/backEnd/RestController-spring-boot-rest.md 규칙 4)
+# 스키마는 Flyway 가 소유하므로 애플리케이션은 스키마를 변경하지 않는다.
+mybatis:
+  mapper-locations: classpath:mapper/**/*.xml
+  # UUID 는 MyBatis 기본 TypeHandler 가 없다 — 공통 모듈에 정의한 핸들러를 등록한다
+  type-handlers-package: com.petcare.common.mybatis,com.petcare.userauth.mybatis
+  configuration:
+    # DB 는 snake_case, Java 는 camelCase (skills/db/snake_case-db-common-conventions.md 규칙 1)
+    map-underscore-to-camel-case: true
+    default-fetch-size: 100
+    default-statement-timeout: 3
+    jdbc-type-for-null: NULL
+
+# ── 서비스 고유 설정 ──
+# 모든 시크릿은 환경변수 주입 (skills/security/env-secrets-management.md 규칙 1).
+# 기본값을 두지 않은 항목은 누락 시 기동이 실패한다 (규칙 3: fail-fast).
+petcare:
+  jwt:
+    # 기본값 없음 — JWT_SECRET 미설정 시 기동 실패시킨다
+    secret: ${JWT_SECRET}
+    # skills/security/jwt-jwt-refresh-rotation.md 규칙 6: 액세스는 짧게(15~30분)
+    access-ttl-seconds: ${JWT_ACCESS_TOKEN_TTL_SECONDS:1800}
+    # 규칙 6: 리프레시는 적당히(7~14일)
+    refresh-ttl-seconds: ${JWT_REFRESH_TOKEN_TTL_SECONDS:1209600}
+
+  social:
+    google:
+      # Google ID token 의 audience 검사에 사용 — 없으면 타 앱 토큰으로 로그인이 뚫린다
+      client-id: ${GOOGLE_CLIENT_ID:}
+    kakao:
+      # Kakao 액세스 토큰은 불투명 토큰이라 자체 검증 불가 → 사용자 정보 API 로 확인
+      user-info-uri: ${KAKAO_USER_INFO_URI:https://kapi.kakao.com/v2/user/me}
+
+  cors:
+    # skills/security/spring-security-security-backend.md 규칙 2:
+    # "CORS 허용 출처를 명시하고 와일드카드를 금지한다"
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
 
 server:
   port: ${USER_AUTH_SERVICE_PORT:8081}
