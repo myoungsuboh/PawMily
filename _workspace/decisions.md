@@ -105,6 +105,34 @@ WSL2 localhost 포워딩으로 `127.0.0.1:5432` / `127.0.0.1:6379` 도달 확인
 대체되는 것은 제3자 OAuth 제공자뿐이므로 orchestrator 의
 "every screen ships wired to the real BE API" 규칙에 위배되지 않는다.
 
+## DEC-07 — 신규 가입 시 role 초기값 (사용자 확인 완료)
+**결정 (사용자 확인)**: 현재 방식 유지 — 신규 가입 시 `pet_owner` 로 시작하고,
+로그인/가입 화면(SCREEN-02)의 역할 선택 단계에서 `PUT /users/{userId}/role` 로 확정한다.
+
+**배경**: story_06_2 는 "회원가입 시 보호자 또는 시터 역할을 **선택**"이라 하지만,
+`1_spack.md` ENT-18 의 `role` 은 필수(O)이고 enum 에 '미선택' 값이 없다.
+소셜 로그인 응답에도 role 이 없어 가입 직후 시점의 값이 스펙에 정의되지 않았다 (충돌 H).
+
+**근거**: 스펙에 없는 enum 값을 새로 만들지 않으므로 `1_spack.md` 계약을 그대로 지킨다
+(CLAUDE.md 규칙 3: 요구사항을 지어내지 말 것). 역할 선택 화면이 로그인 직후 바로 이어지므로
+정상 흐름에서는 사용자가 반드시 선택하게 된다.
+
+**남는 한계**: 역할 선택 화면에서 이탈하면 선택하지 않은 사용자가 `pet_owner` 로 남는다.
+`roleConfirmed` 플래그(FE 스토어)로 선택 완료 여부를 구분하고 있으나 서버에는 저장되지 않는다.
+→ 향후 필요 시 재검토.
+
+## DEC-08 — FE 는 서비스별 base URL 을 쓴다
+**결정**: 단일 `VITE_API_BASE_URL` 대신 서비스별 base URL (`src/api/endpoints.ts`).
+
+**근거**: `3_architecture.md` §4 Connection Map 상 모바일 웹은 **8개 백엔드 서비스에 각각**
+직접 연결한다 — 설계에 API 게이트웨이가 없다. 단일 base URL 은 설계와 어긋난다.
+(Phase 2 브라우저 검증에서 FE 가 8080 을 호출해 실패하며 드러남)
+
+**주의**: HTTP 클라이언트 **인스턴스는 여전히 하나**다
+(`skills/frontEnd/http-client-api-standard.md` 규칙 1 — 인스턴스를 여러 개 만들면
+인터셉터(토큰 첨부·401 갱신·언랩)가 누락된다). client 는 baseURL 없이 두고
+각 API 모듈이 `SERVICE.*` 로 전체 URL 을 만들어 넘긴다.
+
 ## DEC-04 — Node 18 (EOL) 유지 ⚠️ 사용자 확인 필요
 **현재 상태**: Node 18.20.4 사용 중. **2025년 4월에 EOL(지원 종료)** 된 버전이라 보안 패치가 나오지 않음.
 
