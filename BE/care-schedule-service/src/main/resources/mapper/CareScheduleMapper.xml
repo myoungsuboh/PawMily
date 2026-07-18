@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!--
+  CareScheduleMapper — care_schedules 테이블 접근 SQL
+  skills/backEnd/RestController-spring-boot-rest.md 규칙 4: MyBatis Mapper XML
+  스펙 필드 date/time → 예약어 회피로 scheduled_date/scheduled_time 컬럼
+-->
+<mapper namespace="com.petcare.careschedule.dao.CareScheduleDao">
+
+    <insert id="insert" parameterType="com.petcare.careschedule.domain.CareSchedule">
+        INSERT INTO care_schedules (
+            id, pet_id, user_id, type, scheduled_date, scheduled_time,
+            notification_enabled, is_recurring, repeat_end_date, created_by
+        ) VALUES (
+            #{id}, #{petId}, #{userId}, #{type}, #{scheduledDate}, #{scheduledTime},
+            #{notificationEnabled}, #{isRecurring}, #{repeatEndDate}, #{userId}
+        )
+    </insert>
+
+</mapper>

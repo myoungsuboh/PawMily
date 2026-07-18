@@ -41,6 +41,10 @@ const goToMyPets = (): void => {
   router.push('/my-pets')
 }
 
+const goToSchedules = (): void => {
+  router.push('/care-schedules')
+}
+
 onMounted(load)
 </script>
 
@@ -209,6 +213,15 @@ onMounted(load)
             @click="goToMyPets"
           >
             마이 펫 관리
+          </VBtn>
+          <VBtn
+            variant="text"
+            block
+            class="mt-1"
+            prepend-icon="mdi-calendar-heart"
+            @click="goToSchedules"
+          >
+            돌봄 일정
           </VBtn>
         </template>
       </VCol>

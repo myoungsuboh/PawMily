@@ -79,6 +79,27 @@ const routes: RouteRecordRaw[] = [
     name: 'sitter-registration',
     component: () => import('@/views/SitterRegistrationView.vue'),
   },
+  {
+    // SCREEN-13 돌봄 신청 — 보호자 전용 (POST /carebookings)
+    path: '/carebookings/apply',
+    name: 'carebooking-apply',
+    component: () => import('@/views/CareBookingApplyView.vue'),
+    meta: { roles: ['pet_owner'] },
+  },
+  {
+    // SCREEN-14 돌봄 상세 — 보호자·시터 (GET timeline, PATCH accept). 서버가 소유권 재검증.
+    path: '/carebookings/:bookingId/detail',
+    name: 'carebooking-detail',
+    component: () => import('@/views/CareBookingDetailView.vue'),
+    meta: { roles: ['pet_owner', 'pet_sitter'] },
+  },
+  {
+    // SCREEN-15 돌봄 일정 — 보호자 전용 (POST /careschedules)
+    path: '/care-schedules',
+    name: 'care-schedules',
+    component: () => import('@/views/CareScheduleView.vue'),
+    meta: { roles: ['pet_owner'] },
+  },
 ]
 
 const router = createRouter({

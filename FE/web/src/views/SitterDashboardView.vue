@@ -111,7 +111,13 @@ onMounted(load)
             :key="booking.bookingId"
             class="mb-2"
             variant="outlined"
-            @click="router.push(`/carebookings/${booking.bookingId}/detail`)"
+            @click="
+              router.push({
+                name: 'carebooking-detail',
+                params: { bookingId: booking.bookingId },
+                query: { status: 'PENDING' },
+              })
+            "
           >
             <VCardItem>
               <template #prepend>

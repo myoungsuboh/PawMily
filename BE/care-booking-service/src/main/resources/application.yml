@@ -42,6 +42,15 @@ mybatis:
     default-statement-timeout: 3
     jdbc-type-for-null: NULL
 
+# ── 서비스 고유 설정 ──
+petcare:
+  jwt:
+    # 토큰 발급은 사용자 인증 서비스만 한다. 여기서는 같은 키로 서명 검증만 (규칙 1).
+    secret: ${JWT_SECRET}
+  cors:
+    # spring-security 규칙 2: 출처 명시, 와일드카드 금지
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+
 server:
   port: ${CARE_BOOKING_SERVICE_PORT:8084}
   shutdown: graceful

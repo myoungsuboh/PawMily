@@ -23,8 +23,11 @@ const averageRating = computed(() => {
 })
 
 const applyBooking = (): void => {
-  // 돌봄 신청 화면 (SCREEN-13) — Phase 6 에서 구현
-  router.push('/carebookings/apply')
+  // 돌봄 신청 화면 (SCREEN-13). 신청 대상 시터를 쿼리로 전달한다.
+  router.push({
+    name: 'carebooking-apply',
+    query: { sitterId: sitterId.value, sitterName: data.value?.name },
+  })
 }
 </script>
 

@@ -38,7 +38,17 @@ public enum ErrorCode {
     ALREADY_REGISTERED(HttpStatus.CONFLICT, "이미 시터로 등록되었거나 심사 중입니다"),
     INVALID_STATUS_TRANSITION(HttpStatus.BAD_REQUEST, "유효하지 않은 상태 변경입니다"),
     // 운영팀(admin) 권한 없음 — status 변경 전용
-    FORBIDDEN_ROLE(HttpStatus.FORBIDDEN, "권한이 없습니다");
+    FORBIDDEN_ROLE(HttpStatus.FORBIDDEN, "권한이 없습니다"),
+
+    // ── 돌봄 예약 (POST /carebookings, PATCH .../accept, GET .../timeline) ──
+    // 선택한 날짜/시간에 시터가 돌봄 불가능
+    SITTER_UNAVAILABLE(HttpStatus.CONFLICT, "시터가 해당 시간에 돌봄이 불가능합니다"),
+    BOOKING_NOT_FOUND(HttpStatus.NOT_FOUND, "돌봄을 찾을 수 없습니다"),
+    // accept 시 예약 상태가 PENDING 이 아님 (이미 수락/거절/취소됨)
+    // code 이름은 1_spack.md PATCH accept 에러표의 wire code "INVALID_STATUS" 와 정확히 일치해야 한다
+    INVALID_STATUS(HttpStatus.BAD_REQUEST, "이미 처리된 돌봄 신청입니다"),
+    // 해당 돌봄의 시터/보호자가 아님 (accept·timeline 소유권 검사)
+    FORBIDDEN_ACCESS(HttpStatus.FORBIDDEN, "권한이 없습니다");
 
     private final HttpStatus status;
     private final String message;

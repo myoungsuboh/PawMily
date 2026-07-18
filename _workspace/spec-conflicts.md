@@ -325,3 +325,37 @@ IMPLEMENTATION-CHECKLIST 가 `Entities(20)` 와 `Domain Entities(9)` 를 **각�
 - `3_architecture.md`: 시터 관리 서비스가 Review 를 owned_aggregate 로 소유
 - `2_ddd.md`: Review 는 CareBooking 애그리게이트 소속 Domain Entity (DENT-04)
 → CLAUDE.md 규칙상 충돌 시 `3_architecture.md` 가 최종 권위 → 시터 관리 서비스에 배치.
+
+## 충돌 Q~R — 돌봄 일정/예약 (Phase 6) ⚠️
+
+### 충돌 Q — accept 소유권 `sitterId == userId` 이 데이터 모델상 성립 불가
+| 소스 | 요구 |
+|---|---|
+| `1_spack.md` PATCH accept / GET timeline | 소유권 검사 `CareBooking.sitterId == requester.userId` |
+| `V1__init_schema.sql` | `care_bookings.sitter_id` FK → **`sitters.id`** (users.id 아님) |
+| 〃 | `sitters.user_id` FK → `users.id` (시터↔사용자 매핑은 여기) |
+
+`sitter_id` 는 시터 애그리거트 id 이고 `requester.userId` 는 사용자 id 라서, 스펙 문구를
+문자 그대로 비교하면 **항상 불일치**한다(row-shuffle 유형 불일치, 충돌 K/L/M 과 동일 계열).
+
+**채택: 데이터 모델 기준으로 매핑 후 비교** — FK 제약(Phase 1, er-modeling 도출)이 최종 권위.
+- 요청자 `userId` → `sitters.user_id = userId` 로 시터 행을 찾아 `sitters.id` 를 얻고,
+  그 값을 `care_bookings.sitter_id` 와 비교한다 (`CareBookingDao.findSitterIdByUserId`).
+- 보호자 검사(`ownerId == userId`)는 `owner_id` FK 가 `users.id` 이므로 그대로 비교.
+- 사용자에게 승인받은 "상식적인 배치" 원칙의 연장.
+
+### 충돌 R — SITTER_UNAVAILABLE(409) 판정 기준 미명시
+`1_spack.md` 는 "선택한 날짜/시간에 시터가 돌봄 불가능"이라고만 기술. 가용성의 구체 기준 부재.
+
+**채택: 데이터 모델이 제공하는 두 신호로 판정** (요구 발명 아님 — 스키마가 근거):
+1. 요청 구간 `[startDate, endDate]` 의 **모든 날짜**가 `sitter_available_dates` 에 존재(POL-17 가용일).
+2. 구간이 겹치는 **ACCEPTED** 예약이 없어야 함(이중 예약 방지).
+→ `CareBookingDao.isSitterAvailable`. 결제(POL-11)·24h 무응답(POL-14)은 Phase 10/12 범위.
+
+**보강(어드버서리얼 리뷰 확정 결함 수정)**: apply 시점 검사만으로는 두 신청이 모두 PENDING 인
+동안 서로를 못 봐(겹치는 ACCEPTED 없음) 둘 다 통과하고, 이후 시터가 둘 다 수락하면 같은 시터·
+겹치는 구간에 ACCEPTED 가 2건 생긴다(이중 예약). 따라서 **accept 확정 직전에 겹치는 ACCEPTED
+예약을 재검사**하고(`existsOverlappingAccepted`, 자기 자신 제외), 같은 시터에 대한 동시 accept 는
+`pg_advisory_xact_lock(sitterId)` 로 직렬화한다(`CareBookingService.accept`). 겹치면 409
+`SITTER_UNAVAILABLE` 로 거절 — 스펙 accept 에러표(400/403/404)에 없는 상태코드지만, 충돌 R 의
+이중 예약 방지 불변식을 지키기 위한 필요한 확장이다(요구 발명이 아니라 명시 불변식의 강제).
