@@ -75,8 +75,12 @@ public class ResourceSecurityConfig {
         return http.build();
     }
 
-    /** 인증/인가 실패도 공통 ApiResponse 포맷으로 — 컨트롤러 응답과 모양을 맞춘다. */
-    static void writeError(HttpServletResponse response, ObjectMapper objectMapper, ErrorCode code)
+    /**
+     * 인증/인가 실패도 공통 ApiResponse 포맷으로 — 컨트롤러 응답과 모양을 맞춘다.
+     *
+     * <p>익명 엔드포인트가 있는 서비스(예: 시터 검색)가 자체 SecurityFilterChain 에서 재사용한다.
+     */
+    public static void writeError(HttpServletResponse response, ObjectMapper objectMapper, ErrorCode code)
             throws IOException {
         response.setStatus(code.status().value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);

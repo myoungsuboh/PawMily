@@ -34,8 +34,10 @@ public class GlobalExceptionHandler {
         } else {
             log.warn("business error: {} - {}", code, e.getMessage());
         }
+        // e.getMessage() 는 기본 생성자에서 code.message() 로 설정되므로 기본 경우 동일하고,
+        // 메시지 오버라이드 생성자를 쓴 경우에만 다른 메시지가 노출된다 (code 는 그대로 유지).
         return ResponseEntity.status(code.status())
-                .body(ApiResponse.fail(ApiError.of(code.name(), code.message())));
+                .body(ApiResponse.fail(ApiError.of(code.name(), e.getMessage())));
     }
 
     /**

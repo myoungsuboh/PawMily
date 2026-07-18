@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!--
+  SitterProfileMapper — 시터 프로필 조회 (GET /sitters/{sitterId})
+  skills/db/soft-delete-soft-delete-audit.md 규칙 4: deleted_at IS NULL
+-->
+<mapper namespace="com.petcare.sitter.dao.SitterProfileDao">
+
+    <resultMap id="sitterMap" type="com.petcare.sitter.domain.Sitter">
+        <id     property="id"              column="id"/>
+        <result property="userId"          column="user_id"/>
+        <result property="name"            column="name"/>
+        <result property="profileImageUrl" column="profile_image_url"/>
+        <result property="experience"      column="experience"/>
+        <result property="careStyle"       column="care_style"/>
+        <result property="location"        column="location"/>
+        <result property="status"          column="status"/>
+        <result property="createdAt"       column="created_at"/>
+        <result property="updatedAt"       column="updated_at"/>
+        <result property="deletedAt"       column="deleted_at"/>
+    </resultMap>
+
+    <resultMap id="reviewMap" type="com.petcare.sitter.domain.Review">
+        <id     property="id"            column="id"/>
+        <result property="careBookingId" column="care_booking_id"/>
+        <result property="sitterId"      column="sitter_id"/>
+        <result property="reviewerId"    column="reviewer_id"/>
+        <result property="rating"        column="rating"/>
+        <result property="comment"       column="comment"/>
+        <result property="createdAt"     column="created_at"/>
+    </resultMap>
+
+    <select id="findById" resultMap="sitterMap">
+        SELECT id, user_id, name, profile_image_url, experience, care_style, location, status,
+               created_at, updated_at, deleted_at
+          FROM sitters
+         WHERE id = #{id}
+           AND deleted_at IS NULL
+    </select>
+
+    <select id="findPetTypes" resultType="string">
+        SELECT pet_type
+          FROM sitter_available_pet_types
+         WHERE sitter_id = #{sitterId}
+         ORDER BY pet_type
+    </select>
+
+    <select id="findAvailableDates" resultType="java.time.LocalDate">
+        SELECT available_date
+          FROM sitter_available_dates
+         WHERE sitter_id = #{sitterId}
+         ORDER BY available_date
+    </select>
+
+    <select id="findCareTypesOffered" resultType="string">
+        SELECT care_type_badge
+          FROM sitter_care_types_offered
+         WHERE sitter_id = #{sitterId}
+         ORDER BY care_type_badge
+    </select>
+
+    <!-- 후기: 최신순 (skills/backEnd/pagination-pagination-filtering.md 규칙 4: 기본 정렬 명시) -->
+    <select id="findReviews" resultMap="reviewMap">
+        SELECT id, care_booking_id, sitter_id, reviewer_id, rating, comment, created_at
+          FROM reviews
+         WHERE sitter_id = #{sitterId}
+           AND deleted_at IS NULL
+         ORDER BY created_at DESC, id DESC
+    </select>
+
+</mapper>

@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!--
+  SitterSearchMapper — 시터 검색 (GET /sitters)
+  skills/backEnd/pagination-pagination-filtering.md 규칙 3(바인딩/화이트리스트) 4(기본 정렬) 5(상한)
+  skills/db/soft-delete-soft-delete-audit.md 규칙 4: deleted_at IS NULL
+  POL-17: 검색 2초 이내 — ix_sitters_location_status 인덱스 + LIMIT 상한
+  충돌 K/L/M: _workspace/spec-conflicts.md 참조
+-->
+<mapper namespace="com.petcare.sitter.dao.SitterSearchDao">
+
+    <resultMap id="summaryMap" type="com.petcare.sitter.dto.SitterSummary">
+        <constructor>
+            <idArg  column="sitterId"         javaType="java.util.UUID"/>
+            <arg    column="name"             javaType="java.lang.String"/>
+            <arg    column="rating"           javaType="java.lang.Double"/>
+            <!-- text[] → List<String> : StringListTypeHandler 를 명시 지정 (전역 등록 안 함) -->
+            <arg    column="careTypesOffered" javaType="java.util.List"
+                    typeHandler="com.petcare.common.mybatis.StringListTypeHandler"/>
+        </constructor>
+    </resultMap>
+
+    <select id="search" resultMap="summaryMap">
+        SELECT s.id   AS "sitterId",
+               s.name AS "name",
+               (SELECT ROUND(AVG(r.rating), 1)
+                  FROM reviews r
+                 WHERE r.sitter_id = s.id AND r.deleted_at IS NULL) AS "rating",
+               COALESCE(
+                   (SELECT array_agg(b.care_type_badge ORDER BY b.care_type_badge)
+                      FROM sitter_care_types_offered b
+                     WHERE b.sitter_id = s.id),
+                   '{}'
+               ) AS "careTypesOffered"
+          FROM sitters s
+         WHERE s.status = 'APPROVED'
+           AND s.deleted_at IS NULL
+           <!-- region: 부분 매치. 값은 서비스에서 LIKE 특수문자(% _ \)가 이스케이프되어 오므로
+                ESCAPE '\' 로 리터럴 처리한다 (파라미터 바인딩 → 인젝션 불가) -->
+           AND s.location ILIKE '%' || #{c.region} || '%' ESCAPE '\'
+           <!-- date(필수): 해당 날짜에 가용한 시터만 (EXISTS) -->
+           AND EXISTS (
+               SELECT 1 FROM sitter_available_dates d
+                WHERE d.sitter_id = s.id AND d.available_date = #{c.date}
+           )
+           <!-- petType(필수): enum → 인정 문자열 집합(충돌 K)과 대조 -->
+           AND EXISTS (
+               SELECT 1 FROM sitter_available_pet_types pt
+                WHERE pt.sitter_id = s.id
+                  AND LOWER(pt.pet_type) IN
+                  <foreach collection="c.petTypeValues" item="v" open="(" separator="," close=")">#{v}</foreach>
+           )
+           <!-- careType(선택): 유형 키워드들(위탁/보딩 등) 중 하나라도 care_type_badge 에 포함되면 매치 (OR).
+                키워드는 enum 유래 상수 → 인젝션 불가 (충돌 M) -->
+           <if test="c.hasCareType">
+           AND EXISTS (
+               SELECT 1 FROM sitter_care_types_offered b
+                WHERE b.sitter_id = s.id
+                  AND (
+                  <foreach collection="c.careTypeKeywords" item="kw" separator=" OR ">
+                      b.care_type_badge ILIKE '%' || #{kw} || '%'
+                  </foreach>
+                  )
+           )
+           </if>
+           <!-- filter(선택): 요청한 뱃지를 모두 보유(AND) -->
+           <if test="c.hasFilters">
+               <foreach collection="c.filters" item="f">
+           AND EXISTS (
+               SELECT 1 FROM sitter_care_types_offered b
+                WHERE b.sitter_id = s.id AND b.care_type_badge = #{f}
+           )
+               </foreach>
+           </if>
+        <!-- 규칙 4: 기본 정렬을 항상 명시 (정렬 없이 페이지네이션하지 않는다) -->
+        <choose>
+            <when test="c.sortBy.name() == 'REVIEW_COUNT'">
+        ORDER BY (SELECT count(*) FROM reviews r WHERE r.sitter_id = s.id AND r.deleted_at IS NULL) DESC,
+                 (SELECT AVG(r.rating) FROM reviews r WHERE r.sitter_id = s.id AND r.deleted_at IS NULL) DESC NULLS LAST,
+                 s.created_at DESC, s.id DESC
+            </when>
+            <otherwise>
+        <!-- DISTANCE(충돌 L): 좌표가 없어 실제 거리 계산 불가 →
+             지역명이 앞에서 일치하는 시터를 먼저, 그다음 최신순. 결정적이며 가짜 거리를 만들지 않는다 -->
+        ORDER BY (LOWER(s.location) LIKE LOWER(#{c.region}) || '%') DESC,
+                 s.created_at DESC, s.id DESC
+            </otherwise>
+        </choose>
+        <!-- 규칙 5: 최대 개수 상한 (무한 결과 방지). 초과분은 서비스 레이어가 로그로 알림 -->
+        LIMIT #{c.limit}
+    </select>
+
+</mapper>

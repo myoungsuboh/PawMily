@@ -24,6 +24,15 @@ public class BusinessException extends RuntimeException {
         this.errorCode = errorCode;
     }
 
+    /**
+     * 같은 code 에 엔드포인트별 메시지가 다를 때 사용 (예: GET /sitters 는 code=INVALID_INPUT 이지만
+     * 메시지가 "잘못된 검색 조건입니다"). code 는 유지하고 노출 메시지만 바꾼다.
+     */
+    public BusinessException(ErrorCode errorCode, String overrideMessage) {
+        super(overrideMessage);
+        this.errorCode = errorCode;
+    }
+
     public ErrorCode errorCode() {
         return errorCode;
     }

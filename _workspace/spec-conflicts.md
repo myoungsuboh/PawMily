@@ -167,6 +167,54 @@ Phase 3 시점에는 알림이 아직 생성되지 않으므로 실제로 빈 �
 이는 애그리게이트 경계를 넘는 읽기지만, **설계가 제공하는 유일한 경로**다.
 쓰기는 하지 않고 읽기 전용이며, 각 애그리게이트의 소유 서비스는 그대로 유지된다.
 
+## 충돌 K~M — 시터 검색(GET /sitters) 파라미터가 저장 데이터와 안 맞음
+**발견 Phase**: 4
+
+`GET /api/v1/sitters` 의 검색 파라미터 일부가 Sitter 엔티티/저장 스키마로 표현 불가:
+
+### 충돌 K — petType enum(DOG|CAT|ETC) vs availablePetTypes(자유 문자열)
+검색 `petType` 은 enum `DOG|CAT|ETC` 인데, `sitter_available_pet_types.pet_type` 은
+`item: string` 자유 문자열이고 스펙 예시는 한글("강아지","고양이")이다.
+→ **매핑 채택**: DOG↔{dog,강아지,개}, CAT↔{cat,고양이}, ETC↔{etc,기타} (대소문자 무시).
+   시터가 해당 집합 중 하나라도 보유하면 매치. `SitterSearchMapping` 에 정의.
+
+### 충돌 L — sortBy DISTANCE 는 좌표가 없어 계산 불가
+`sortBy=DISTANCE`("가까운 순")를 요구하나 Sitter 는 `location`(자유 문자열)만 있고 좌표가 없다.
+지오코딩은 설계 범위 밖(PostGIS 는 Phase 9 산책 경로용). → **REVIEW_COUNT 는 정상 구현**,
+`DISTANCE` 는 좌표가 없어 결정적 대체 정렬(location 일치 후 created_at)로 처리하고 로그로 알림.
+기능 자체를 지어내지 않음(가짜 거리 계산 금지).
+
+### 충돌 M — 응답에 페이지네이션 메타데이터 없음 (스펙 vs pagination-filtering 스킬)
+스펙 응답은 `{sitters: [...]}` 배열뿐 — `pagination-filtering` 스킬 규칙 2(next_cursor/total/has_more)와 충돌.
+→ **스펙의 응답 형태 유지**(FE 계약 보존). 대신 규칙 4(기본 정렬 명시)·규칙 5(최대 개수 상한)는
+   적용해 무한 결과를 막고, 상한 초과 시 로그로 알림(silent cap 금지). 규칙 3(화이트리스트)은
+   sortBy/careType/petType 을 enum 으로, filter/region 은 파라미터 바인딩으로 인젝션 차단.
+
+### careType/filter 해석
+- `careType`(BOARDING|VISITING): 시터가 제공하는 돌봄 유형을 나타내는 구조화 필드가 없음.
+  `care_type_badge` 에 키워드(VISITING→방문, BOARDING→위탁/보딩) 포함(ILIKE)으로 근사 매치.
+- `filter`(자유 문자열 배열, 예 '고양이 가능'): `care_type_badge` 완전일치(ANY, 파라미터 바인딩)로
+  모두 보유(AND) 검사. 값은 바인딩되어 인젝션 불가.
+→ 모두 **Phase 4 STOP 에서 사용자 확인 대상**.
+
+### date 필터 해석
+검색 `date`(필수)는 `sitter_available_dates` 에 해당 날짜가 있는 시터만 매치(EXISTS).
+가용 날짜를 등록하지 않은 시터는 노출되지 않음 — 스펙이 date 를 필수 조건으로 명시하므로 정직한 해석.
+
+## Phase 4 적대적 리뷰 결과 (다중 에이전트 워크플로우, 18 발견 → 5 확정)
+23개 에이전트(5 렌즈 리뷰 + 각 발견 적대적 검증)가 시터 검색/프로필 코드를 감사.
+확정 5건 전부 수정함. 기각 13건은 오탐(예: "프로필이 미승인 시터 노출" 4회 제기 → 스펙이
+프로필을 익명·status 게이트 없음으로 명시하므로 게이트 추가는 요구사항 발명(CLAUDE.md 규칙 3) → 기각).
+
+수정한 확정 findings:
+1. **Turkish-i 로케일 버그** — `toUpperCase()` 가 기본 로케일 사용 → 터키/아제리 로케일에서
+   "visiting"→"VİSİTİNG" 로 enum 매칭 실패, 유효 값이 400 거부됨. → `toUpperCase(Locale.ROOT)`.
+2. **DISTANCE 대체 정렬 미로깅** — 충돌 L 이 "로그로 알림"을 요구했으나 미구현. → search() 에 로그 추가.
+3. **careType=BOARDING 이 '위탁'만 매치** — 충돌 M 은 "위탁/보딩" 2키워드를 요구했으나 '위탁' 단일만 구현.
+   → CareTypeFilter 를 키워드 리스트(BOARDING=[위탁,보딩], VISITING=[방문])로, 매퍼 OR 매치.
+4. **region LIKE 와일드카드 미이스케이프** — region='%' 또는 '_' 가 리터럴 아닌 와일드카드로 해석.
+   인젝션은 아님(바인딩)이나 결과 왜곡. → 서비스에서 LIKE 특수문자 이스케이프 + 매퍼 ESCAPE 절.
+
 ## 충돌 B — 알림 워커 포트 미정 ⚠️
 `3_architecture.md` SVC-11: `Port: 0 ⚠️ (Frontend 외엔 명세 필요)`
 그러나 Connection Map 상 6개 서비스가 알림 워커로 HTTP/REST(api-key) 호출을 보냄 → 포트 필요.

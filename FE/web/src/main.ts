@@ -1,3 +1,4 @@
+import { VueQueryPlugin } from '@tanstack/vue-query'
 import { createPinia } from 'pinia'
 import { createApp } from 'vue'
 
@@ -10,11 +11,13 @@ import { useNotificationStore } from '@/stores/notificationStore'
 
 const app = createApp(App)
 
-// 상태 관리 (skills/frontEnd/pinia-state-management.md)
+// 상태 관리 (skills/frontEnd/pinia-state-management.md) — 클라이언트 상태
 const pinia = createPinia()
 app.use(pinia)
 app.use(router)
 app.use(vuetify)
+// 서버 상태 캐시 계층 (skills/frontEnd/server-state-server-state.md)
+app.use(VueQueryPlugin)
 
 // HTTP 클라이언트의 전역 에러 훅 연결
 // (skills/frontEnd/http-client-api-standard.md 규칙 5:

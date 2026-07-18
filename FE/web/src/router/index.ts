@@ -7,15 +7,21 @@
  *  - 규칙 5: 클라이언트 권한 판단은 UX 용일 뿐 — 실제 강제는 서버가 다시 검증한다
  */
 import { createRouter, createWebHistory } from 'vue-router'
-import type { RouteRecordRaw } from 'vue-router'
+import type { RouteRecordName, RouteRecordRaw } from 'vue-router'
 
 import { useAuthStore } from '@/stores/authStore'
 
 /**
- * 규칙 2: 공개 경로 단일 출처.
- * 가드는 이 목록만 참조한다 — 라우트 meta 에 같은 정보를 이중으로 두지 않는다.
+ * 규칙 2: 공개 경로 단일 출처 — <b>라우트 이름</b>으로 관리한다.
+ * (경로 문자열은 파라미터(/sitter/:id/profile)를 못 잡으므로 이름으로 매칭한다)
+ * 시터 검색·프로필은 1_spack.md 상 🌐 익명 허용.
  */
-const PUBLIC_ROUTES: readonly string[] = ['/intro', '/auth/login']
+const PUBLIC_ROUTE_NAMES: ReadonlySet<RouteRecordName> = new Set([
+  'intro',
+  'login',
+  'sitter-search',
+  'sitter-profile',
+])
 
 const routes: RouteRecordRaw[] = [
   {
@@ -55,6 +61,18 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/SitterDashboardView.vue'),
     meta: { roles: ['pet_sitter'] },
   },
+  {
+    // SCREEN-07 시터 검색 — 익명 허용
+    path: '/sitter/search',
+    name: 'sitter-search',
+    component: () => import('@/views/SitterSearchView.vue'),
+  },
+  {
+    // SCREEN-11 시터 프로필 상세 — 익명 허용
+    path: '/sitter/:sitterId/profile',
+    name: 'sitter-profile',
+    component: () => import('@/views/SitterProfileView.vue'),
+  },
 ]
 
 const router = createRouter({
@@ -62,27 +80,23 @@ const router = createRouter({
   routes,
 })
 
-/**
- * 규칙 1: 전역 가드에서 인증 → 인증 필요 라우트 → 역할 순으로 <b>일괄</b> 검사.
- * 화면마다 즉석 검사를 흩뿌리지 않는다.
- *
- * 규칙 5: 이 검사는 UX(잘못된 화면 진입 방지)용이다. 서버가 모든 요청에서 다시 검증하므로
- * 클라이언트를 우회해도 데이터는 보호된다 — 실제 강제는 서버가 한다.
- */
 /** 새로고침 후 세션 복구를 앱 생애 동안 한 번만 시도한다. */
 let sessionRestoreAttempted = false
 
+/**
+ * 규칙 1: 전역 가드에서 인증 → 인증 필요 라우트 → 역할 순으로 <b>일괄</b> 검사.
+ * 규칙 5: 이 검사는 UX(잘못된 화면 진입 방지)용이다. 실제 강제는 서버가 매 요청에서 다시 한다.
+ */
 router.beforeEach(async (to) => {
   const auth = useAuthStore()
 
-  // 1) 공개 경로
-  if (PUBLIC_ROUTES.includes(to.path)) {
+  // 1) 공개 경로 (이름 기준)
+  if (to.name && PUBLIC_ROUTE_NAMES.has(to.name)) {
     return true
   }
 
   // 2) 세션 복구 — 새로고침으로 메모리의 액세스 토큰이 날아간 경우,
-  //    HttpOnly 쿠키의 리프레시 토큰으로 되살린다 (규칙 3).
-  //    이게 없으면 새로고침할 때마다 로그아웃된다.
+  //    HttpOnly 쿠키의 리프레시 토큰으로 되살린다 (규칙 3). 없으면 새로고침마다 로그아웃된다.
   if (!auth.isAuthenticated && !sessionRestoreAttempted) {
     sessionRestoreAttempted = true
     await auth.restoreSession()
@@ -90,14 +104,12 @@ router.beforeEach(async (to) => {
 
   // 3) 인증
   if (!auth.isAuthenticated) {
-    // 로그인 후 원래 가려던 곳으로 돌아올 수 있게 기록
     return { path: '/auth/login', query: { redirect: to.fullPath } }
   }
 
   // 4) 역할
   const allowed = to.meta.roles as string[] | undefined
   if (allowed && auth.role && !allowed.includes(auth.role)) {
-    // 역할에 맞는 홈으로 되돌린다 (보호자가 시터 화면에 들어가는 등)
     return auth.isSitter ? '/sitter/dashboard' : '/owner/dashboard'
   }
 

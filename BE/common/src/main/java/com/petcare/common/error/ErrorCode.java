@@ -27,7 +27,12 @@ public enum ErrorCode {
     // ── 펫 (POST /pets, PATCH /pets/{petId}) ──
     // POL-07: 동일한 사용자 계정 내에 이름과 종이 완전히 일치하는 펫이 이미 등록되어 있는 경우
     DUPLICATE_PET(HttpStatus.CONFLICT, "이미 등록된 펫입니다"),
-    PET_NOT_FOUND(HttpStatus.NOT_FOUND, "펫을 찾을 수 없습니다");
+    PET_NOT_FOUND(HttpStatus.NOT_FOUND, "펫을 찾을 수 없습니다"),
+
+    // ── 시터 (GET /sitters, GET /sitters/{sitterId}) ──
+    // GET /sitters 검증 실패는 code=INVALID_INPUT 을 쓰되 메시지만 "잘못된 검색 조건입니다"
+    // (1_spack.md — 같은 code, 엔드포인트별 메시지). BusinessException 의 메시지 오버라이드로 처리.
+    SITTER_NOT_FOUND(HttpStatus.NOT_FOUND, "시터를 찾을 수 없습니다");
 
     private final HttpStatus status;
     private final String message;
