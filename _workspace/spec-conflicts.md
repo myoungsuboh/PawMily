@@ -215,6 +215,38 @@ Phase 3 시점에는 알림이 아직 생성되지 않으므로 실제로 빈 �
 4. **region LIKE 와일드카드 미이스케이프** — region='%' 또는 '_' 가 리터럴 아닌 와일드카드로 해석.
    인젝션은 아님(바인딩)이나 결과 왜곡. → 서비스에서 LIKE 특수문자 이스케이프 + 매퍼 ESCAPE 절.
 
+## 충돌 N~P — 시터 등록/심사 (Phase 5) ⚠️
+**발견 Phase**: 5
+
+### 충돌 N — 등록 신청의 필요 역할 [pet_owner] 이 기능과 모순
+`POST /sitters/registrations` 의 필요 역할은 `[pet_owner]` 이나, 이 API 는 "펫시터 지망생"이
+시터가 되려고 신청하는 것이다. 또 같은 절의 설명은 "**로그인한 사용자만** 시터 등록을 신청할 수
+있습니다"로 역할을 넓게 적는다. 신규 가입 시 "시터로 시작"을 고른 사용자는 role=pet_sitter 가 되어
+[pet_owner] 게이트에 걸려 등록이 불가해지는 모순이 생긴다.
+→ **채택**: 설명("로그인한 사용자만")을 따라 **인증된 사용자 누구나** 자기 자신(userId==requester)에
+   대해 등록 가능. 중복은 409 로 차단. role 하드게이트는 적용하지 않음. → Phase 5 STOP 확인 대상.
+
+### 충돌 O — 승인이 사용자 role 을 바꾸지 않음 (서비스 경계)
+시터 승인(PATCH status=APPROVED) 후 사용자의 role 이 pet_sitter 로 바뀌어야 시터 대시보드를 볼 수
+있으나, role 은 user-auth 서비스(users 테이블) 소유이고 `3_architecture.md` §4 상 sitter-service 의
+outgoing 에 user-auth 호출 경로가 없다(DB·알림워커·cache 뿐). 스펙도 승인이 role 을 바꾼다고
+명시하지 않는다.
+→ **채택**: 승인은 sitter.status 만 변경. role 변경은 기존 `PUT /users/{id}/role` 로 사용자가 별도 수행.
+   (설계의 서비스 경계를 지킴 — 크로스서비스 호출을 지어내지 않음) → Phase 5 STOP 확인 대상.
+
+### 충돌 P — 등록 화면 프로필 사진: file-upload 스킬 vs 저장 경로 부재
+Task 5.2 배정 스킬은 `frontEnd/file.size-file-upload.md`(파일 업로드 검증)이나,
+`POST /sitters/registrations` 요청 본문에 이미지 필드가 없고, 35개 API·설계 어디에도 파일 저장
+엔드포인트(S3 등)가 없다.
+→ **채택**: 등록 폼에 선택적 프로필 사진 피커를 두고 **스킬대로 클라이언트 검증**(용량·확장자·즉시
+   피드백·미리보기)을 적용하되, 저장 엔드포인트가 설계에 없으므로 **미리보기 전용**으로 두고 서버에
+   전송하지 않는다(스펙 요청 본문 준수). 실제 영속화는 file-storage 엔드포인트 도입 시. → STOP 보고.
+
+### 상태 전이 규칙 (스펙이 부분 정의)
+`PATCH status` 의 400 INVALID_STATUS_TRANSITION 은 "현재 상태에서 요청 상태로 변경 불가"만 정의하고
+전체 상태기계는 미정. → **채택**: 심사 의미상 **PENDING → APPROVED|REJECTED 만 허용**.
+이미 결정된(APPROVED/REJECTED) 시터의 재전이는 INVALID_STATUS_TRANSITION(400). → STOP 확인 대상.
+
 ## 충돌 B — 알림 워커 포트 미정 ⚠️
 `3_architecture.md` SVC-11: `Port: 0 ⚠️ (Frontend 외엔 명세 필요)`
 그러나 Connection Map 상 6개 서비스가 알림 워커로 HTTP/REST(api-key) 호출을 보냄 → 포트 필요.

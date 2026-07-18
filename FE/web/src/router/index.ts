@@ -73,6 +73,12 @@ const routes: RouteRecordRaw[] = [
     name: 'sitter-profile',
     component: () => import('@/views/SitterProfileView.vue'),
   },
+  {
+    // SCREEN-08 시터 등록 및 심사 — 🔒 인증 필요 (충돌 N: 역할 하드게이트 없이 인증만)
+    path: '/sitter/registration',
+    name: 'sitter-registration',
+    component: () => import('@/views/SitterRegistrationView.vue'),
+  },
 ]
 
 const router = createRouter({

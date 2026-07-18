@@ -32,7 +32,13 @@ public enum ErrorCode {
     // ── 시터 (GET /sitters, GET /sitters/{sitterId}) ──
     // GET /sitters 검증 실패는 code=INVALID_INPUT 을 쓰되 메시지만 "잘못된 검색 조건입니다"
     // (1_spack.md — 같은 code, 엔드포인트별 메시지). BusinessException 의 메시지 오버라이드로 처리.
-    SITTER_NOT_FOUND(HttpStatus.NOT_FOUND, "시터를 찾을 수 없습니다");
+    SITTER_NOT_FOUND(HttpStatus.NOT_FOUND, "시터를 찾을 수 없습니다"),
+
+    // ── 시터 등록/심사 (POST /sitters/registrations, PATCH /sitters/{id}/status) ──
+    ALREADY_REGISTERED(HttpStatus.CONFLICT, "이미 시터로 등록되었거나 심사 중입니다"),
+    INVALID_STATUS_TRANSITION(HttpStatus.BAD_REQUEST, "유효하지 않은 상태 변경입니다"),
+    // 운영팀(admin) 권한 없음 — status 변경 전용
+    FORBIDDEN_ROLE(HttpStatus.FORBIDDEN, "권한이 없습니다");
 
     private final HttpStatus status;
     private final String message;
