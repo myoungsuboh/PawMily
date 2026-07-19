@@ -9,27 +9,6 @@
 -->
 <mapper namespace="com.petcare.careprogress.dao.DailyLogDao">
 
-    <resultMap id="bookingRefMap" type="com.petcare.careprogress.domain.BookingRef">
-        <constructor>
-            <arg column="sitter_id" javaType="java.util.UUID"/>
-            <arg column="pet_id"    javaType="java.util.UUID"/>
-        </constructor>
-    </resultMap>
-
-    <select id="findBookingRef" resultMap="bookingRefMap">
-        SELECT sitter_id, pet_id
-          FROM care_bookings
-         WHERE id = #{bookingId}
-           AND deleted_at IS NULL
-    </select>
-
-    <select id="findSitterIdByUserId" resultType="java.util.UUID">
-        SELECT id
-          FROM sitters
-         WHERE user_id = #{userId}
-           AND deleted_at IS NULL
-    </select>
-
     <insert id="insert">
         INSERT INTO daily_logs
             (id, care_booking_id, sitter_id, pet_id, memo, image_url, log_time, created_by)

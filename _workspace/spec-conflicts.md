@@ -384,3 +384,23 @@ FE 가 보는 값도 이와 같아야 하므로 1_spack/DB 를 최종 채택.
 (65535)를 넘어 요청이 500 으로 실패하므로(어드버서리얼 리뷰 확정 결함) 유한 지평으로 제한했다.
 지평 너머 연장 생성·주간 자동 결제(POL-05)는 스케줄러(Phase 10/12) 몫.
 결제(POL-05, 500 PAYMENT_FAILED)는 결제 서비스가 없는 현재 미연동 — paymentMethodId 는 보관만.
+
+## 충돌 U~V — 체크인/아웃·산책 기록 (Phase 9)
+
+### 충돌 U — GET .../walks 에 '산책 없음' 응답이 정의되지 않음
+`GET /carebookings/{id}/walks` 응답 필드(walkId, startTime, endTime, pathPoints)는 모두 필수(O)이고
+에러는 401/403/404(BOOKING_NOT_FOUND)뿐이라, 예약은 있으나 산책 기록이 없을 때의 응답이 없다.
+
+**채택: 200 + 빈 응답**(walkId=null, pathPoints=[]) 으로 처리. 산책은 아직 없을 수 있는 정상 상태이지
+에러가 아니므로 404 로 두지 않는다. FE 는 walkId=null 을 '아직 산책 없음'으로 표시한다.
+응답은 한 예약의 **가장 최근 산책 1건**(스펙 응답이 단수 객체이므로).
+
+### 충돌 V — 산책 GPS/백그라운드 위치추적은 모바일 네이티브 전제 (모바일 웹 범위 밖)
+Task 9.3 대상 스킬 `mobile/ForegroundService-*`, `mobile/ActivityCompat-permissions-*` 는 안드로이드
+네이티브 백그라운드 위치 서비스 규약이다. 우리는 **모바일 웹**(DEC-05)이라 백그라운드 위치추적·포그라운드
+서비스가 성립하지 않는다.
+
+**채택**: 체크인/체크아웃은 완전 구현. 산책은 웹에서 가능한 범위로 — 시작/종료 버튼 + 브라우저
+Geolocation(watchPosition)으로 좌표 수집, 종료 시 좌표를 walks/end 로 전송. 경로 '지도' 조회는
+외부 지도 타일이 아티팩트 CSP/설계 범위 밖이라 좌표 목록·요약으로 표시(지도 이미지 mapImageUrl 은
+생성 기능 부재로 null). PostGIS 는 종료 시 총 거리(ST_Length geography) 계산에 활용(스킬 규칙 1).

@@ -21,12 +21,12 @@
 - [x] `PATCH /api/v1/carebookings/{bookingId}/accept` — 돌봄 매칭 확정 (시터 수락) [→ 결제 정산 서비스] ⚠️요청스펙미정(본문없음으로 확정)  ←구현위치: BE/care-booking-service/.../controller/CareBookingController.java (accept), service/CareBookingService.java (CAS+이중예약방지)
 - [x] `POST /api/v1/carebookings/{bookingId}/dailylogs` — 돌봄일지 작성 [→ 돌봄 진행 서비스]  ←구현위치: BE/care-progress-service/.../controller/DailyLogController.java, service/DailyLogService.java (sitterId·petId 는 예약에서 파생; 타임라인에 DAILY_LOG 로 반영)
 - [ ] `POST /api/v1/carebookings/{bookingId}/reviews` — 돌봄 후기 작성 [→ 돌봄 진행 서비스]  ←구현위치: 
-- [ ] `POST /api/v1/carebookings/{bookingId}/checkin` — 돌봄 체크인 [→ 돌봄 진행 서비스] ⚠️요청스펙미정  ←구현위치: 
-- [ ] `POST /api/v1/carebookings/{bookingId}/checkout` — 돌봄 체크아웃 [→ 돌봄 진행 서비스] ⚠️요청스펙미정  ←구현위치: 
+- [x] `POST /api/v1/carebookings/{bookingId}/checkin` — 돌봄 체크인 [→ 돌봄 진행 서비스] ⚠️본문없음 확정  ←구현위치: BE/care-progress-service/.../controller/CheckinController.java, service/CheckinService.java
+- [x] `POST /api/v1/carebookings/{bookingId}/checkout` — 돌봄 체크아웃 [→ 돌봄 진행 서비스] ⚠️본문없음  ←구현위치: BE/care-progress-service/.../service/CheckinService.java (POL-08 체크인 선행 강제)
 - [x] `GET /api/v1/carebookings/{bookingId}/timeline` — 돌봄 상세 타임라인 조회 [→ 돌봄 예약 서비스]  ←구현위치: BE/care-booking-service/.../controller/CareBookingController.java (timeline); 원천(체크인/일지)은 Phase 8/9 에서 채워짐
-- [ ] `GET /api/v1/carebookings/{bookingId}/walks` — 산책 경로 조회 [→ 돌봄 진행 서비스]  ←구현위치: 
-- [ ] `POST /api/v1/carebookings/{bookingId}/walks/end` — 산책 경로 기록 종료 [→ 돌봄 예약 서비스]  ←구현위치: 
-- [ ] `POST /api/v1/carebookings/{bookingId}/walks/start` — 산책 경로 기록 시작 [→ 사용자 인증 서비스] ⚠️요청스펙미정  ←구현위치: 
+- [x] `GET /api/v1/carebookings/{bookingId}/walks` — 산책 경로 조회 [→ 돌봄 진행 서비스]  ←구현위치: BE/care-progress-service/.../controller/WalkController.java (최근 산책 1건; 없으면 200 빈응답 충돌 U)
+- [x] `POST /api/v1/carebookings/{bookingId}/walks/end` — 산책 경로 기록 종료 [→ 돌봄 예약 서비스]  ←구현위치: BE/care-progress-service/.../service/WalkService.java (좌표 저장 + PostGIS ST_Length 거리계산; 소유서비스=돌봄 진행)
+- [x] `POST /api/v1/carebookings/{bookingId}/walks/start` — 산책 경로 기록 시작 [→ 사용자 인증 서비스] ⚠️본문없음  ←구현위치: BE/care-progress-service/.../service/WalkService.java (IN_PROGRESS 생성; 소유서비스=돌봄 진행 재배정)
 - [ ] `GET /api/v1/carebookings/{bookingId}/dailysummary` — 일일 돌봄 요약 카드 조회 [→ 시터 관리 서비스]  ←구현위치: 
 - [ ] `PATCH /api/v1/carebookings/{bookingId}/dailysummary/sendtime` — 일일 돌봄 요약 카드 발송 시간 변경 [→ 결제 정산 서비스]  ←구현위치: 
 - [ ] `POST /api/v1/sitters/registrations` — 시터 등록 신청 [→ 돌봄 예약 서비스]  ←구현위치: 
@@ -52,7 +52,7 @@
 - [ ] Entity `AuthToken` (속성 5개)  ←구현위치: 
 - [x] Entity `CareBooking` (속성 13개)  ←구현위치: BE/care-booking-service/.../domain/CareBooking.java (+CareType, BookingStatus), 테이블 care_bookings (V1)
 - [x] Entity `CareSchedule` (속성 9개)  ←구현위치: BE/care-schedule-service/.../domain/CareSchedule.java (+ScheduleType), 테이블 care_schedules (V1)
-- [ ] Entity `CheckinCheckoutRecord` (속성 5개)  ←구현위치: 
+- [x] Entity `CheckinCheckoutRecord` (속성 5개)  ←구현위치: BE/care-progress-service/.../domain/CheckinCheckoutRecord.java (+CheckType), 테이블 checkin_checkout_records (V1)
 - [x] Entity `DailyLog` (속성 7개)  ←구현위치: BE/care-progress-service/.../domain/DailyLog.java, 테이블 daily_logs (V1)
 - [ ] Entity `DailySummary` (속성 11개)  ←구현위치: 
 - [ ] Entity `Dispute` (속성 8개)  ←구현위치: 
@@ -67,8 +67,8 @@
 - [ ] Entity `Settlement` (속성 6개)  ←구현위치: 
 - [ ] Entity `Sitter` (속성 11개)  ←구현위치: 
 - [ ] Entity `User` (속성 6개)  ←구현위치: 
-- [ ] Entity `WalkPathPoint` (속성 5개)  ←구현위치: 
-- [ ] Entity `WalkRecord` (속성 7개)  ←구현위치: 
+- [x] Entity `WalkPathPoint` (속성 5개)  ←구현위치: BE/care-progress-service/.../domain/WalkPathPoint.java, 테이블 walk_path_points (V1)
+- [x] Entity `WalkRecord` (속성 7개)  ←구현위치: BE/care-progress-service/.../domain/WalkRecord.java (+WalkStatus), 테이블 walk_records (V1)
 
 ## Policies (비즈니스 규칙) (17)
 - [ ] Policy `POL-01` — 서비스는 연중무휴 99.9%의 가용성을 보장해야 한다.  ←구현위치: 
@@ -119,7 +119,7 @@
 - [x] Aggregate `RecurringCareBooking` (불변식 2개) [→ 돌봄 예약 서비스]  ←구현위치: BE/care-booking-service (repeatDays 비어있지 않음, status ACTIVE 로 생성; 회차 SCHEDULED 자동 생성)
 - [x] Aggregate `CareSchedule` (불변식 2개) [→ 돌봄 일정 서비스]  ←구현위치: BE/care-schedule-service (미래 날짜 POL-06, 반복 종료일 > 시작일)
 - [x] Aggregate `DailyLog` (불변식 2개) [→ 돌봄 진행 서비스]  ←구현위치: BE/care-progress-service (memo NOT NULL, careBookingId NOT NULL — DB NOT NULL 제약으로 강제)
-- [ ] Aggregate `WalkRecord` (불변식 2개) [→ 돌봄 진행 서비스]  ←구현위치: 
+- [x] Aggregate `WalkRecord` (불변식 2개) [→ 돌봄 진행 서비스]  ←구현위치: BE/care-progress-service (startTime<=endTime DB CHECK; 종료 시 좌표 비어있지않음 @NotEmpty)
 - [ ] Aggregate `Dispute` (불변식 2개) [→ 분쟁 관리 서비스]  ←구현위치: 
 - [ ] Aggregate `Pet` (불변식 4개) [→ 펫 관리 서비스]  ←구현위치: 
 - [ ] Aggregate `User` (불변식 2개) [→ 사용자 인증 서비스]  ←구현위치: 
@@ -132,9 +132,9 @@
 - [x] Domain Entity `PreMeeting` (속성 6개)  ←구현위치: BE/care-booking-service/.../domain/PreMeeting.java (CareBooking 애그리거트 소속)
 - [ ] Domain Entity `Review` (속성 7개)  ←구현위치: 
 - [x] Domain Entity `RecurringCareBookingSession` (속성 5개)  ←구현위치: BE/care-booking-service/.../domain/RecurringCareBookingSession.java (RecurringCareBooking 애그리거트 소속)
-- [ ] Domain Entity `CheckinCheckoutRecord` (속성 6개)  ←구현위치: 
+- [x] Domain Entity `CheckinCheckoutRecord` (속성 6개)  ←구현위치: BE/care-progress-service/.../domain/CheckinCheckoutRecord.java
 - [ ] Domain Entity `DailySummary` (속성 9개)  ←구현위치: 
-- [ ] Domain Entity `WalkPathPoint` (속성 5개)  ←구현위치: 
+- [x] Domain Entity `WalkPathPoint` (속성 5개)  ←구현위치: BE/care-progress-service/.../domain/WalkPathPoint.java
 - [ ] Domain Entity `AuthToken` (속성 5개)  ←구현위치: 
 
 ## Domain Events (28)

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!--
+  CheckinCheckoutMapper — 체크인/체크아웃 (ENT-04 / DENT-06)
+  skills/db/soft-delete-soft-delete-audit.md 규칙 4: deleted_at IS NULL
+-->
+<mapper namespace="com.petcare.careprogress.dao.CheckinCheckoutDao">
+
+    <select id="existsType" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1 FROM checkin_checkout_records
+             WHERE care_booking_id = #{bookingId}
+               AND type = #{type}
+               AND deleted_at IS NULL)
+    </select>
+
+    <insert id="insert">
+        INSERT INTO checkin_checkout_records
+            (id, care_booking_id, sitter_id, type, recorded_at, created_by)
+        VALUES
+            (#{id}, #{careBookingId}, #{sitterId}, #{type}, #{recordedAt}, #{createdBy})
+    </insert>
+
+</mapper>

@@ -1,5 +1,6 @@
 package com.petcare.careprogress.service;
 
+import com.petcare.careprogress.dao.BookingAccessDao;
 import com.petcare.careprogress.dao.DailyLogDao;
 import com.petcare.careprogress.domain.BookingRef;
 import com.petcare.careprogress.domain.DailyLog;
@@ -25,10 +26,12 @@ public class DailyLogService {
     private static final Logger log = LoggerFactory.getLogger(DailyLogService.class);
 
     private final DailyLogDao dao;
+    private final BookingAccessDao bookingAccess;
     private final Clock clock;
 
-    public DailyLogService(DailyLogDao dao, Clock clock) {
+    public DailyLogService(DailyLogDao dao, BookingAccessDao bookingAccess, Clock clock) {
         this.dao = dao;
+        this.bookingAccess = bookingAccess;
         this.clock = clock;
     }
 
@@ -39,12 +42,12 @@ public class DailyLogService {
      */
     @Transactional
     public DailyLog create(UUID bookingId, String memo, String imageUrl, UUID requesterUserId) {
-        BookingRef booking = dao.findBookingRef(bookingId);
+        BookingRef booking = bookingAccess.findBookingRef(bookingId);
         if (booking == null) {
             throw new BusinessException(ErrorCode.BOOKING_NOT_FOUND);
         }
         // 소유권: 해당 돌봄의 시터만 (booking.sitterId=sitters.id 를 요청자 시터 id 와 비교, 충돌 Q)
-        UUID requesterSitterId = dao.findSitterIdByUserId(requesterUserId);
+        UUID requesterSitterId = bookingAccess.findSitterIdByUserId(requesterUserId);
         if (requesterSitterId == null || !requesterSitterId.equals(booking.sitterId())) {
             throw new BusinessException(ErrorCode.FORBIDDEN_ACCESS);
         }

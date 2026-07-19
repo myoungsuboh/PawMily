@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!--
+  BookingAccessMapper — 예약/시터 공용 읽기 (충돌 J: 공유 DB 직접 조회)
+  skills/db/soft-delete-soft-delete-audit.md 규칙 4: deleted_at IS NULL
+-->
+<mapper namespace="com.petcare.careprogress.dao.BookingAccessDao">
+
+    <resultMap id="bookingRefMap" type="com.petcare.careprogress.domain.BookingRef">
+        <constructor>
+            <arg column="owner_id"  javaType="java.util.UUID"/>
+            <arg column="sitter_id" javaType="java.util.UUID"/>
+            <arg column="pet_id"    javaType="java.util.UUID"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findBookingRef" resultMap="bookingRefMap">
+        SELECT owner_id, sitter_id, pet_id
+          FROM care_bookings
+         WHERE id = #{bookingId}
+           AND deleted_at IS NULL
+    </select>
+
+    <select id="findSitterIdByUserId" resultType="java.util.UUID">
+        SELECT id
+          FROM sitters
+         WHERE user_id = #{userId}
+           AND deleted_at IS NULL
+    </select>
+
+</mapper>

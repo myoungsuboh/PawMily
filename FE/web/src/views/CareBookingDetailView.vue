@@ -8,15 +8,23 @@
 //   체크인/아웃·산책·분쟁 등 나머지 기능은 Phase 9~11 에서 이 화면에 더해진다.
 //
 // script 정렬: imports → state → 헬퍼 → computed → 로직 (script-setup-vue-sfc-structure 규칙 4)
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { acceptBookingApi } from '@/api/bookingApi'
+import {
+  checkinApi,
+  checkoutApi,
+  getWalkApi,
+  walkEndApi,
+  walkStartApi,
+} from '@/api/careProgressApi'
 import { ApiError } from '@/api/client'
 import { createDailyLogApi } from '@/api/dailyLogApi'
 import { useTimeline } from '@/composables/useTimeline'
 import { useAuthStore } from '@/stores/authStore'
 import type { BookingStatus } from '@/types/booking'
+import type { WalkPathPoint, WalkResult } from '@/types/walk'
 
 const route = useRoute()
 const router = useRouter()
@@ -143,6 +151,130 @@ const submitLog = async (): Promise<void> => {
     logSubmitting.value = false
   }
 }
+
+// ── 체크인/체크아웃 (시터 전용) ── 결과는 타임라인에 CHECKIN/CHECKOUT 로 나타난다.
+const progressBusy = ref(false)
+const progressError = ref<string | null>(null)
+
+const doCheck = async (kind: 'checkin' | 'checkout'): Promise<void> => {
+  if (progressBusy.value) return
+  progressError.value = null
+  progressBusy.value = true
+  try {
+    if (kind === 'checkin') await checkinApi(bookingId.value)
+    else await checkoutApi(bookingId.value)
+    await refetch()
+  } catch (e) {
+    // 400 ALREADY_CHECKED_IN/NO_CHECKIN_RECORD, 409 ALREADY_CHECKED_OUT, 403, 404
+    progressError.value =
+      e instanceof ApiError ? e.message : '처리에 실패했습니다. 잠시 후 다시 시도해 주세요.'
+  } finally {
+    progressBusy.value = false
+  }
+}
+
+// ── 산책 기록 (시터: 시작/종료, 보호자·시터: 조회) ──
+// 모바일 웹이라 백그라운드 위치추적(안드로이드 포그라운드 서비스)은 불가 — 화면이 열린 동안
+// 브라우저 Geolocation(watchPosition)으로만 좌표를 모은다 (충돌 V, POL-13).
+const walk = ref<WalkResult | null>(null)
+const walking = ref(false) // 진행 중(시작~종료)
+const walkBusy = ref(false)
+const walkError = ref<string | null>(null)
+const collectedPoints = ref<WalkPathPoint[]>([])
+let geoWatchId: number | null = null
+
+const loadWalk = async (): Promise<void> => {
+  try {
+    walk.value = await getWalkApi(bookingId.value)
+  } catch {
+    // 조회 실패는 조용히 무시 (권한 없는 사용자 등 — 화면 진입 가드가 이미 있음)
+    walk.value = null
+  }
+}
+
+const stopGeoWatch = (): void => {
+  if (geoWatchId !== null && navigator.geolocation) {
+    navigator.geolocation.clearWatch(geoWatchId)
+    geoWatchId = null
+  }
+}
+
+const startWalk = async (): Promise<void> => {
+  if (walkBusy.value) return
+  walkError.value = null
+  walkBusy.value = true
+  try {
+    await walkStartApi(bookingId.value)
+    walking.value = true
+    collectedPoints.value = []
+    // 위치 수집 시작 (권한 거부/미지원이어도 시작은 유지 — 종료 시 안내)
+    if (navigator.geolocation) {
+      geoWatchId = navigator.geolocation.watchPosition(
+        (pos) =>
+          collectedPoints.value.push({
+            latitude: pos.coords.latitude,
+            longitude: pos.coords.longitude,
+            timestamp: new Date(pos.timestamp).toISOString(),
+          }),
+        () => {}, // 오류는 무시 — 종료 시 좌표 없음 안내
+        { enableHighAccuracy: true, maximumAge: 0 },
+      )
+    }
+  } catch (e) {
+    walkError.value =
+      e instanceof ApiError ? e.message : '산책 시작에 실패했습니다. 잠시 후 다시 시도해 주세요.'
+  } finally {
+    walkBusy.value = false
+  }
+}
+
+const endWalk = async (): Promise<void> => {
+  if (walkBusy.value) return
+  // 아직 좌표가 없으면(첫 GPS 픽스 지연 등) 위치 수집을 계속 살려둔다 — 여기서 watch 를 끄면
+  // 좌표가 영영 쌓이지 않아 산책을 끝낼 수도 없는 상태로 갇힌다(어드버서리얼 리뷰 확정).
+  if (collectedPoints.value.length === 0) {
+    walkError.value = '기록된 위치가 없어요. 잠시 후 다시 시도하거나 위치 권한을 확인해 주세요.'
+    return
+  }
+  stopGeoWatch()
+  walkError.value = null
+  walkBusy.value = true
+  try {
+    await walkEndApi(bookingId.value, collectedPoints.value)
+    walking.value = false
+    collectedPoints.value = []
+    await loadWalk()
+  } catch (e) {
+    walkError.value =
+      e instanceof ApiError ? e.message : '산책 종료에 실패했습니다. 잠시 후 다시 시도해 주세요.'
+  } finally {
+    walkBusy.value = false
+  }
+}
+
+// 경로를 뷰박스 0..100 로 정규화한 SVG polyline points (외부 지도 없이 경로 형태만 표시)
+const walkPolyline = computed<string>(() => {
+  const pts = walk.value?.pathPoints ?? []
+  if (pts.length < 2) return ''
+  const lats = pts.map((p) => p.latitude)
+  const lons = pts.map((p) => p.longitude)
+  const minLat = Math.min(...lats)
+  const maxLat = Math.max(...lats)
+  const minLon = Math.min(...lons)
+  const maxLon = Math.max(...lons)
+  const spanLat = maxLat - minLat || 1
+  const spanLon = maxLon - minLon || 1
+  return pts
+    .map((p) => {
+      const x = ((p.longitude - minLon) / spanLon) * 100
+      const y = 100 - ((p.latitude - minLat) / spanLat) * 100 // 위도↑ = 화면↑
+      return `${x.toFixed(1)},${y.toFixed(1)}`
+    })
+    .join(' ')
+})
+
+onMounted(loadWalk)
+onBeforeUnmount(stopGeoWatch)
 </script>
 
 <template>
@@ -212,6 +344,92 @@ const submitLog = async (): Promise<void> => {
             >
               사전 미팅 예약
             </VBtn>
+          </VCardText>
+        </VCard>
+
+        <!-- 시터: 돌봄 진행 (체크인/체크아웃 · 산책) -->
+        <VCard
+          v-if="canWriteLog"
+          variant="outlined"
+          class="mb-4"
+        >
+          <VCardTitle class="text-subtitle-1">
+            돌봄 진행
+          </VCardTitle>
+          <VCardText>
+            <VAlert
+              v-if="progressError"
+              type="error"
+              variant="tonal"
+              density="compact"
+              class="mb-3"
+              closable
+              @click:close="progressError = null"
+            >
+              {{ progressError }}
+            </VAlert>
+            <div class="d-flex flex-wrap ga-2">
+              <VBtn
+                color="primary"
+                variant="tonal"
+                prepend-icon="mdi-login-variant"
+                :loading="progressBusy"
+                @click="doCheck('checkin')"
+              >
+                체크인
+              </VBtn>
+              <VBtn
+                color="primary"
+                variant="tonal"
+                prepend-icon="mdi-logout-variant"
+                :loading="progressBusy"
+                @click="doCheck('checkout')"
+              >
+                체크아웃
+              </VBtn>
+            </div>
+
+            <VDivider class="my-3" />
+
+            <VAlert
+              v-if="walkError"
+              type="warning"
+              variant="tonal"
+              density="compact"
+              class="mb-3"
+              closable
+              @click:close="walkError = null"
+            >
+              {{ walkError }}
+            </VAlert>
+            <div class="d-flex align-center flex-wrap ga-2">
+              <VBtn
+                v-if="!walking"
+                color="success"
+                prepend-icon="mdi-walk"
+                :loading="walkBusy"
+                @click="startWalk"
+              >
+                산책 시작
+              </VBtn>
+              <template v-else>
+                <VBtn
+                  color="error"
+                  prepend-icon="mdi-stop-circle-outline"
+                  :loading="walkBusy"
+                  @click="endWalk"
+                >
+                  산책 종료
+                </VBtn>
+                <VChip
+                  color="success"
+                  variant="tonal"
+                  prepend-icon="mdi-map-marker-path"
+                >
+                  기록 중 · {{ collectedPoints.length }}개 좌표
+                </VChip>
+              </template>
+            </div>
           </VCardText>
         </VCard>
 
@@ -335,9 +553,61 @@ const submitLog = async (): Promise<void> => {
             />
           </VTimelineItem>
         </VTimeline>
+
+        <!-- 산책 경로 (보호자·시터) -->
+        <div class="text-subtitle-1 mt-6 mb-2">
+          산책 경로
+        </div>
+        <VCard
+          v-if="!walk || !walk.walkId"
+          variant="tonal"
+          class="pa-6 text-center text-medium-emphasis"
+        >
+          아직 산책 기록이 없어요.
+        </VCard>
+        <VCard
+          v-else
+          variant="outlined"
+        >
+          <VCardText>
+            <div class="text-body-2 text-medium-emphasis mb-2">
+              {{ walk.startTime }} ~ {{ walk.endTime }} · 좌표 {{ walk.pathPoints.length }}개
+            </div>
+            <!-- 외부 지도 타일 없이 경로 형태만 표시 (충돌 V) -->
+            <svg
+              v-if="walkPolyline"
+              viewBox="-5 -5 110 110"
+              class="walk-path"
+              preserveAspectRatio="xMidYMid meet"
+            >
+              <polyline
+                :points="walkPolyline"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+              />
+            </svg>
+            <div
+              v-else
+              class="text-caption text-medium-emphasis"
+            >
+              경로를 그리려면 좌표가 2개 이상 필요해요.
+            </div>
+          </VCardText>
+        </VCard>
       </VCol>
     </VRow>
   </VContainer>
 </template>
 
-<style scoped></style>
+<style scoped>
+.walk-path {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  height: 200px;
+  color: rgb(var(--v-theme-primary));
+}
+</style>

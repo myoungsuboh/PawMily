@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!--
+  WalkMapper — 산책 경로 기록 (ENT-20/19 / AGG-06)
+  skills/db/soft-delete-soft-delete-audit.md 규칙 4: deleted_at IS NULL
+  skills/db/postgis-postgis-spatial-data.md: 종료 시 좌표로 GEOGRAPHY LINESTRING 을 만들어
+    ST_Length 로 총 거리(미터)를 계산(규칙 1: GPS 거리 계산은 GEOGRAPHY). raw 포인트 테이블에는
+    GIST 를 두지 않는다(규칙 5).
+-->
+<mapper namespace="com.petcare.careprogress.dao.WalkDao">
+
+    <resultMap id="walkMap" type="com.petcare.careprogress.domain.WalkRecord">
+        <id     property="id"            column="id"/>
+        <result property="careBookingId" column="care_booking_id"/>
+        <result property="sitterId"      column="sitter_id"/>
+        <result property="startTime"     column="start_time"/>
+        <result property="endTime"       column="end_time"/>
+        <result property="distance"      column="distance"/>
+        <result property="mapImageUrl"   column="map_image_url"/>
+        <result property="status"        column="status"/>
+    </resultMap>
+
+    <insert id="insertWalk">
+        INSERT INTO walk_records
+            (id, care_booking_id, sitter_id, start_time, status, created_by)
+        VALUES
+            (#{id}, #{careBookingId}, #{sitterId}, #{startTime}, #{status}, #{createdBy})
+    </insert>
+
+    <select id="findInProgressWalk" resultMap="walkMap">
+        SELECT id, care_booking_id, sitter_id, start_time, end_time, distance, map_image_url, status
+          FROM walk_records
+         WHERE care_booking_id = #{bookingId}
+           AND status = 'IN_PROGRESS'
+           AND deleted_at IS NULL
+         ORDER BY start_time DESC
+         LIMIT 1
+    </select>
+
+    <insert id="insertPathPoints">
+        INSERT INTO walk_path_points (id, walk_record_id, latitude, longitude, recorded_at)
+        VALUES
+        <foreach collection="points" item="p" separator=",">
+            (#{p.id}, #{p.walkRecordId}, #{p.latitude}, #{p.longitude}, #{p.recordedAt})
+        </foreach>
+    </insert>
+
+    <!-- IN_PROGRESS 일 때만 COMPLETED 로. distance(m)=ST_Length(GEOGRAPHY LINESTRING). 좌표 <2 면 0. -->
+    <update id="endWalk">
+        UPDATE walk_records
+           SET end_time = #{endTime},
+               status = 'COMPLETED',
+               updated_by = #{updatedBy},
+               distance = COALESCE((
+                   SELECT ST_Length(ST_MakeLine(pt ORDER BY recorded_at)::geography)
+                     FROM (SELECT ST_SetSRID(ST_MakePoint(longitude, latitude), 4326) AS pt, recorded_at
+                             FROM walk_path_points
+                            WHERE walk_record_id = #{walkId}) g
+               ), 0)
+         WHERE id = #{walkId}
+           AND status = 'IN_PROGRESS'
+           AND deleted_at IS NULL
+    </update>
+
+    <select id="findLatestWalk" resultMap="walkMap">
+        SELECT id, care_booking_id, sitter_id, start_time, end_time, distance, map_image_url, status
+          FROM walk_records
+         WHERE care_booking_id = #{bookingId}
+           AND deleted_at IS NULL
+         ORDER BY start_time DESC
+         LIMIT 1
+    </select>
+
+    <resultMap id="pathPointDtoMap" type="com.petcare.careprogress.dto.WalkPathPointDto">
+        <constructor>
+            <arg column="latitude"  javaType="java.lang.Double"/>
+            <arg column="longitude" javaType="java.lang.Double"/>
+            <arg column="ts"        javaType="java.time.OffsetDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <!-- 조회 응답은 lat/lon 만 — timestamp 자리는 NULL(응답에서 생략) -->
+    <select id="findPathPoints" resultMap="pathPointDtoMap">
+        SELECT latitude, longitude, CAST(NULL AS timestamptz) AS ts
+          FROM walk_path_points
+         WHERE walk_record_id = #{walkId}
+         ORDER BY recorded_at
+    </select>
+
+</mapper>

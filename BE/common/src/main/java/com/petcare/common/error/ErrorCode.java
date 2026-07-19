@@ -60,7 +60,17 @@ public enum ErrorCode {
     INVALID_SCHEDULE(HttpStatus.BAD_REQUEST, "유효하지 않은 정기 돌봄 일정입니다"),
     // 이미 시작되었거나 취소된 회차를 건너뛰려 함
     INVALID_SESSION_STATUS(HttpStatus.BAD_REQUEST, "이미 처리되었거나 유효하지 않은 회차입니다"),
-    BOOKING_OR_SESSION_NOT_FOUND(HttpStatus.NOT_FOUND, "정기 돌봄 또는 회차를 찾을 수 없습니다");
+    BOOKING_OR_SESSION_NOT_FOUND(HttpStatus.NOT_FOUND, "정기 돌봄 또는 회차를 찾을 수 없습니다"),
+
+    // ── 체크인/체크아웃 (POST .../checkin, .../checkout) ──
+    ALREADY_CHECKED_IN(HttpStatus.BAD_REQUEST, "이미 체크인되었습니다"),
+    // POL-08: 체크인 기록 없이 체크아웃 시도
+    NO_CHECKIN_RECORD(HttpStatus.BAD_REQUEST, "체크인 기록이 없습니다"),
+    ALREADY_CHECKED_OUT(HttpStatus.CONFLICT, "이미 체크아웃되었습니다"),
+
+    // ── 산책 기록 (POST .../walks/start, .../walks/end, GET .../walks) ──
+    ALREADY_STARTED(HttpStatus.BAD_REQUEST, "이미 산책 기록이 시작되었습니다"),
+    WALK_NOT_FOUND(HttpStatus.NOT_FOUND, "진행 중인 산책 기록을 찾을 수 없습니다");
 
     private final HttpStatus status;
     private final String message;
