@@ -11,6 +11,7 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { createBookingApi } from '@/api/bookingApi'
 import { ApiError } from '@/api/client'
+import PageHeader from '@/components/PageHeader.vue'
 import { useOwnerPets } from '@/composables/usePets'
 import { useAuthStore } from '@/stores/authStore'
 import type { CareType } from '@/types/booking'
@@ -101,15 +102,11 @@ const submit = async (): Promise<void> => {
         md="8"
         class="mx-auto"
       >
-        <h1 class="text-h6 font-weight-bold mb-1">
-          돌봄 신청
-        </h1>
-        <div
-          v-if="sitterName"
-          class="text-body-2 text-medium-emphasis mb-4"
-        >
-          {{ sitterName }} 시터에게 돌봄을 신청합니다.
-        </div>
+        <PageHeader
+          icon="mdi-hand-heart"
+          title="돌봄 신청"
+          :subtitle="sitterName ? `${sitterName} 시터에게 신청해요` : '어떤 돌봄이 필요한지 알려주세요'"
+        />
 
         <!-- 시터 미지정: 잘못된 진입 방지 -->
         <VAlert

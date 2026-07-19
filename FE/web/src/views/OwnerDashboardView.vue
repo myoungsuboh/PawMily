@@ -56,9 +56,22 @@ onMounted(load)
         md="8"
         class="mx-auto"
       >
-        <h1 class="text-h6 font-weight-bold mb-4">
-          안녕하세요 🐾
-        </h1>
+        <header class="greet mb-5">
+          <div class="greet__avatar floaty-slow">
+            <VIcon
+              icon="mdi-paw"
+              size="26"
+            />
+          </div>
+          <div>
+            <p class="greet__hi">
+              안녕하세요 🐾
+            </p>
+            <h1 class="greet__title font-display">
+              오늘도 우리 아이 부탁해요
+            </h1>
+          </div>
+        </header>
 
         <!-- 로딩: 콘텐츠와 같은 레이아웃의 스켈레톤 (규칙 2) -->
         <template v-if="loading">
@@ -89,25 +102,29 @@ onMounted(load)
 
         <template v-else-if="dashboard">
           <!-- 시터 검색 (story_08_1: 앱 실행 시 상단에 시터 검색 기능) -->
-          <VCard
-            class="mb-4"
-            color="primary"
-            variant="tonal"
-          >
+          <VCard class="hero-search mb-5">
             <VCardItem>
-              <VCardTitle class="text-body-1">
+              <template #prepend>
+                <span class="hero-search__emoji">🔎</span>
+              </template>
+              <VCardTitle class="hero-search__title">
                 시터를 찾아볼까요?
               </VCardTitle>
-              <VCardSubtitle v-if="dashboard.sitterSearch.petType">
+              <VCardSubtitle
+                v-if="dashboard.sitterSearch.petType"
+                class="hero-search__sub"
+              >
                 {{ dashboard.sitterSearch.petType }} · {{ dashboard.sitterSearch.date }}
               </VCardSubtitle>
             </VCardItem>
             <VCardActions>
               <VBtn
-                color="primary"
+                color="white"
                 variant="flat"
                 block
+                rounded="pill"
                 prepend-icon="mdi-magnify"
+                class="hero-search__btn"
                 @click="goToSearch"
               >
                 시터 검색
@@ -229,4 +246,55 @@ onMounted(load)
   </VContainer>
 </template>
 
-<style scoped></style>
+<style scoped>
+/* 인사 헤더 */
+.greet {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.greet__avatar {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  border-radius: var(--radius-pill);
+  color: #fff;
+  background: linear-gradient(145deg, var(--coral-400), var(--coral-600));
+  box-shadow: var(--shadow-primary);
+}
+.greet__hi {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+.greet__title {
+  margin: 2px 0 0;
+  font-size: 1.35rem;
+  color: var(--color-heading);
+  line-height: 1.25;
+}
+
+/* 히어로 검색 카드 — 코랄 그라데이션 */
+.hero-search {
+  background: linear-gradient(135deg, var(--coral-400) 0%, var(--coral-600) 100%);
+  box-shadow: var(--shadow-primary);
+}
+.hero-search__emoji {
+  font-size: 1.9rem;
+}
+.hero-search__title {
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+}
+.hero-search__sub {
+  color: rgba(255, 255, 255, 0.92);
+}
+.hero-search__btn {
+  color: var(--coral-600);
+  font-weight: 700;
+}
+</style>

@@ -9,6 +9,7 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 
 import { ApiError } from '@/api/client'
+import PageHeader from '@/components/PageHeader.vue'
 import { registerSitterApi, type SitterRegistrationStatus } from '@/api/sitterRegistrationApi'
 import { useAuthStore } from '@/stores/authStore'
 
@@ -112,9 +113,12 @@ onBeforeUnmount(revokePreview)
         md="8"
         class="mx-auto"
       >
-        <h1 class="text-h6 font-weight-bold mb-4">
-          시터 등록
-        </h1>
+        <PageHeader
+          icon="mdi-hand-heart"
+          title="시터 등록"
+          subtitle="펫을 돌보고 수입을 얻어요"
+          tone="mint"
+        />
 
         <!-- 등록 완료: 심사 대기 상태 표시 (화면 설명) -->
         <VCard
@@ -122,14 +126,14 @@ onBeforeUnmount(revokePreview)
           variant="tonal"
           class="pa-8 text-center"
         >
-          <VIcon
-            icon="mdi-clock-check-outline"
-            size="64"
-            color="primary"
-            class="mb-4"
-          />
+          <div class="state-badge state-badge--butter mb-4">
+            <VIcon
+              icon="mdi-clock-check-outline"
+              size="46"
+            />
+          </div>
           <div class="text-h6 mb-2">
-            심사 대기 중이에요
+            심사 대기 중이에요 🐾
           </div>
           <div class="text-body-2 text-medium-emphasis">
             운영팀이 확인한 뒤 승인해 드려요. 승인되면 보호자에게 검색으로 노출됩니다.
@@ -161,8 +165,7 @@ onBeforeUnmount(revokePreview)
               <div class="text-center mb-4">
                 <VAvatar
                   size="96"
-                  color="grey-lighten-2"
-                  class="mb-2"
+                  class="mb-2 reg-photo"
                 >
                   <VImg
                     v-if="imagePreviewUrl"
@@ -286,4 +289,10 @@ onBeforeUnmount(revokePreview)
   </VContainer>
 </template>
 
-<style scoped></style>
+<style scoped>
+/* 프로필 사진 자리 — 말랑한 코랄 파스텔 (미리보기 전용) */
+.reg-photo {
+  background: var(--coral-100);
+  color: var(--coral-600);
+}
+</style>

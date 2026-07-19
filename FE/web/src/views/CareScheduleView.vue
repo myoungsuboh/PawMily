@@ -10,6 +10,7 @@ import { computed, ref } from 'vue'
 
 import { createScheduleApi } from '@/api/scheduleApi'
 import { ApiError } from '@/api/client'
+import PageHeader from '@/components/PageHeader.vue'
 import { useOwnerPets } from '@/composables/usePets'
 import { useAuthStore } from '@/stores/authStore'
 import type { CareScheduleResult, ScheduleType } from '@/types/schedule'
@@ -97,9 +98,12 @@ const submit = async (): Promise<void> => {
         md="8"
         class="mx-auto"
       >
-        <h1 class="text-h6 font-weight-bold mb-4">
-          돌봄 일정
-        </h1>
+        <PageHeader
+          icon="mdi-calendar-heart"
+          title="돌봄 일정"
+          subtitle="예방접종·산책·급식 일정을 챙겨요"
+          tone="mint"
+        />
 
         <VAlert
           v-if="formError"

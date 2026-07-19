@@ -1,0 +1,316 @@
+/*
+ * 전역 스타일 — 디자인 토큰을 화면에 적용한다.
+ * skills/frontEnd/design-token-design-system.md
+ *   규칙 3: 토큰/시스템 유틸 → 공통 변수 → 컴포넌트 지역 스타일 순.
+ *   규칙 4: 반복 시각 패턴(부드러운 표면·모션)은 공통으로 정의해 재사용.
+ *   규칙 5: 접근성(대비·prefers-reduced-motion)은 기본값.
+ *
+ * 이 파일은 Vuetify 스타일 이후에 로드되어(=우선순위 승) 기본 머티리얼 룩을
+ * "복숭아 크림 & 민트" 펫 감성으로 덮어쓴다. tokens.css 의 의미 토큰만 참조한다.
+ */
+
+/* ───────────────────────── 1. 기반(Base) ───────────────────────── */
+
+html {
+  scrollbar-color: var(--coral-200) transparent;
+  scrollbar-width: thin;
+}
+
+/* 오버스크롤/노치 여백에도 크림색이 비치도록 body 까지 칠한다 */
+html,
+body {
+  margin: 0;
+  background-color: var(--color-bg);
+  font-family: var(--font-body);
+}
+
+.v-application {
+  position: relative;
+  font-family: var(--font-body);
+  color: var(--color-text);
+  background-color: var(--color-bg);
+  /* 은은한 파스텔 빛무리 — 크림 배경 위에 따뜻함을 더한다 */
+  background-image:
+    radial-gradient(1100px 560px at 100% -8%, rgba(255, 194, 75, 0.16), transparent 60%),
+    radial-gradient(900px 480px at -10% 108%, rgba(31, 163, 140, 0.12), transparent 55%),
+    radial-gradient(700px 420px at 50% 50%, rgba(242, 110, 69, 0.05), transparent 70%);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* 배경 발바닥 텍스처 — 아주 옅게 깔아 아기자기함을 더한다(콘텐츠 뒤).
+   background-attachment:fixed 는 헤드리스 캡처를 멈추게 해 쓰지 않고,
+   앱 컨테이너 기준 absolute 로 전체를 덮는다. */
+.v-application::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='96'%20height='96'%3E%3Cg%20fill='%23b8461f'%20fill-opacity='0.045'%20transform='translate(48%2048)%20rotate(-15)'%3E%3Cellipse%20cx='0'%20cy='8'%20rx='8.5'%20ry='7'/%3E%3Cellipse%20cx='-9.5'%20cy='-2'%20rx='3.4'%20ry='4.5'/%3E%3Cellipse%20cx='-3.3'%20cy='-7.5'%20rx='3.4'%20ry='4.7'/%3E%3Cellipse%20cx='3.3'%20cy='-7.5'%20rx='3.4'%20ry='4.7'/%3E%3Cellipse%20cx='9.5'%20cy='-2'%20rx='3.4'%20ry='4.5'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 96px 96px;
+}
+
+/* 콘텐츠는 발바닥 텍스처 위에 */
+.v-application__wrap,
+.v-main {
+  position: relative;
+  z-index: 1;
+}
+
+::selection {
+  background: var(--coral-100);
+  color: var(--ink-900);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--coral-200);
+  border-radius: var(--radius-pill);
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--coral-300);
+}
+
+/* ───────────────────── 2. 타이포그래피 ───────────────────── */
+
+/* 제목은 동글동글한 디스플레이 폰트(Jua)로 아기자기하게, 본문은 Noto Sans KR */
+.v-application h1,
+.v-application h2,
+.v-application h3,
+.v-application .text-h1,
+.v-application .text-h2,
+.v-application .text-h3,
+.v-application .text-h4,
+.v-application .text-h5,
+.v-application .text-h6,
+.font-display {
+  font-family: var(--font-display);
+  color: var(--color-heading);
+  letter-spacing: 0.2px;
+  line-height: 1.3;
+}
+
+.text-medium-emphasis {
+  color: var(--color-muted) !important;
+}
+
+/* ───────────────────── 3. 카드(Card) ───────────────────── */
+
+.v-card {
+  border-radius: var(--radius-xl);
+  transition:
+    transform var(--dur-base) var(--ease-smooth),
+    box-shadow var(--dur-base) var(--ease-smooth),
+    border-color var(--dur-base) var(--ease-smooth);
+}
+
+/* 콘텐츠 카드: 흰 표면 + 따뜻한 얇은 테두리 + 부드러운 그림자, 호버 시 살짝 떠오른다 */
+.v-card--variant-outlined {
+  background: var(--color-surface);
+  border-color: var(--color-line);
+  border-width: 1.5px;
+  box-shadow: var(--shadow-sm);
+}
+.v-card--variant-outlined:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--coral-200);
+}
+
+/* 강조/빈 상태 카드: 크림 틴트 표면 */
+.v-card--variant-tonal {
+  background-color: var(--color-surface-tint);
+}
+
+/* ───────────────────── 4. 버튼(Button) ───────────────────── */
+
+.v-btn {
+  font-family: var(--font-body);
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  transition:
+    transform var(--dur-fast) var(--ease-bounce),
+    box-shadow var(--dur-base) var(--ease-smooth),
+    background-color var(--dur-base) var(--ease-smooth),
+    filter var(--dur-base) var(--ease-smooth);
+}
+
+/* 채움형 컬러 버튼 = 말랑한 컬러 그림자로 존재감 */
+.v-btn.bg-primary {
+  box-shadow: var(--shadow-primary);
+}
+.v-btn.bg-secondary {
+  box-shadow: var(--shadow-secondary);
+}
+
+/* 호버: 살짝 떠오르고, 액티브: 눌리는 말랑한 피드백 */
+.v-btn--variant-flat:hover,
+.v-btn--variant-elevated:hover,
+.v-btn--variant-tonal:hover {
+  transform: translateY(-2px);
+  filter: saturate(1.05);
+}
+.v-btn.bg-primary:hover {
+  box-shadow: var(--shadow-md);
+}
+.v-btn:active {
+  transform: translateY(0) scale(0.97);
+}
+
+/* ───────────────────── 5. 칩·아바타 ───────────────────── */
+
+.v-chip {
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.v-avatar {
+  box-shadow: var(--shadow-xs);
+}
+
+/* ───────────────────── 6. 입력(Field) ───────────────────── */
+
+.v-field {
+  border-radius: var(--radius-lg);
+}
+.v-field--variant-outlined .v-field__outline {
+  --v-field-border-opacity: 1;
+  color: var(--color-line-strong);
+}
+.v-field--focused .v-field__outline {
+  color: var(--color-primary);
+}
+
+/* ───────────────────── 7. 리스트 ───────────────────── */
+
+.v-list {
+  background: transparent;
+}
+.v-list-item {
+  border-radius: var(--radius-md);
+  margin-bottom: 4px;
+}
+
+/* ───────────────────── 8. 알림·다이얼로그·스낵바 ───────────────────── */
+
+.v-alert {
+  border-radius: var(--radius-lg);
+}
+
+/* 다이얼로그 카드는 더 도드라지게 */
+.v-overlay__content > .v-card {
+  box-shadow: var(--shadow-lg);
+}
+
+.v-snackbar__wrapper {
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+/* 스켈레톤은 배경에 자연스럽게 */
+.v-skeleton-loader {
+  background: transparent;
+  border-radius: var(--radius-lg);
+}
+
+/* ───────────────────── 9. 접근성 & 포커스 ───────────────────── */
+
+.v-btn:focus-visible,
+.v-card--variant-outlined:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--coral-300);
+  outline-offset: 2px;
+}
+
+/* skills/design-system 규칙 5: 모션 축소 선호 존중 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ───────────────────── 10. 공통 유틸리티 & 모션 ───────────────────── */
+
+/* 둥실둥실 떠다니는 모션 — 히어로 마스코트·발바닥에 사용 */
+@keyframes floaty {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+@keyframes wiggle {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.floaty {
+  animation: floaty 3.6s var(--ease-smooth) infinite;
+}
+.floaty-slow {
+  animation: floaty 5.2s var(--ease-smooth) infinite;
+}
+.wiggle {
+  animation: wiggle 2.4s var(--ease-smooth) infinite;
+}
+.pop-in {
+  animation: pop-in var(--dur-base) var(--ease-bounce) both;
+}
+
+/* 부드러운 히어로 그라데이션 표면 */
+.soft-hero {
+  background: linear-gradient(160deg, var(--coral-100) 0%, var(--cream-tint) 55%, var(--mint-50) 100%);
+  border-radius: var(--radius-xl);
+}
+
+/* 빈 상태·완료 상태의 큼직한 파스텔 아이콘 원 — 여러 화면에서 재사용 */
+.state-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  border-radius: var(--radius-pill);
+  background: var(--coral-100);
+  color: var(--coral-600);
+}
+.state-badge--mint {
+  background: var(--mint-100);
+  color: var(--mint-600);
+}
+.state-badge--butter {
+  background: var(--butter-100);
+  color: #a56b00;
+}
+.state-badge--blush {
+  background: var(--blush-100);
+  color: var(--blush-500);
+}

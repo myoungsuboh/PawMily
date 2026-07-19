@@ -10,6 +10,7 @@ import { onMounted, ref } from 'vue'
 
 import { ApiError } from '@/api/client'
 import { createPetApi, listPetsApi, updatePetApi } from '@/api/petApi'
+import PageHeader from '@/components/PageHeader.vue'
 import { useAuthStore } from '@/stores/authStore'
 import type { Pet, PetGender } from '@/types/pet'
 
@@ -143,18 +144,21 @@ onMounted(load)
         md="8"
         class="mx-auto"
       >
-        <div class="d-flex align-center justify-space-between mb-4">
-          <h1 class="text-h6 font-weight-bold">
-            마이 펫
-          </h1>
-          <VBtn
-            color="primary"
-            prepend-icon="mdi-plus"
-            @click="openCreate"
-          >
-            펫 등록
-          </VBtn>
-        </div>
+        <PageHeader
+          icon="mdi-paw"
+          title="마이 펫"
+          subtitle="우리 아이들을 소개해요"
+        >
+          <template #action>
+            <VBtn
+              color="primary"
+              prepend-icon="mdi-plus"
+              @click="openCreate"
+            >
+              펫 등록
+            </VBtn>
+          </template>
+        </PageHeader>
 
         <!-- 로딩: 실제 콘텐츠와 같은 레이아웃의 스켈레톤 (규칙 2 — 레이아웃 점프 방지) -->
         <template v-if="loading">

@@ -8,6 +8,7 @@ import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
 import { ApiError } from '@/api/client'
+import PageHeader from '@/components/PageHeader.vue'
 import { createPreMeetingApi } from '@/api/premeetingApi'
 import type { PreMeetingStatus } from '@/types/premeeting'
 
@@ -56,12 +57,12 @@ const submit = async (): Promise<void> => {
         md="8"
         class="mx-auto"
       >
-        <h1 class="text-h6 font-weight-bold mb-1">
-          사전 미팅 예약
-        </h1>
-        <div class="text-body-2 text-medium-emphasis mb-4">
-          돌봄 확정 전, 시터와 우리 아이가 미리 만나는 산책 미팅을 요청해요.
-        </div>
+        <PageHeader
+          icon="mdi-calendar-clock"
+          title="사전 미팅 예약"
+          subtitle="확정 전, 시터와 미리 만나보는 산책 미팅"
+          tone="mint"
+        />
 
         <!-- 요청 완료 -->
         <VCard
@@ -69,14 +70,14 @@ const submit = async (): Promise<void> => {
           variant="tonal"
           class="pa-8 text-center"
         >
-          <VIcon
-            icon="mdi-calendar-clock"
-            size="64"
-            color="primary"
-            class="mb-4"
-          />
+          <div class="state-badge state-badge--mint mb-4">
+            <VIcon
+              icon="mdi-calendar-heart"
+              size="46"
+            />
+          </div>
           <div class="text-h6 mb-2">
-            미팅 요청을 보냈어요
+            미팅 요청을 보냈어요 🐾
           </div>
           <div class="text-body-2 text-medium-emphasis">
             시터가 수락하면 미팅이 확정됩니다.

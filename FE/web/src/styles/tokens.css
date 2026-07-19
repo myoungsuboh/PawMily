@@ -1,0 +1,123 @@
+/*
+ * 디자인 토큰 — 단일 출처(SoT)
+ * skills/design/design-token-design-system-tokens.md 규칙 1·5:
+ *   모든 색·간격·폰트·반경은 토큰 변수로만 쓰고 하드코딩하지 않는다.
+ *   토큰 이름은 계층(category-role-modifier) 구조를 따른다.
+ *
+ * 계층: primitive(원시 팔레트) → semantic(의미 토큰) → component 는 semantic 만 참조.
+ *
+ * ⚠️ 이 파일의 색상은 Vuetify 테마(src/plugins/vuetify.ts)와 짝을 이룬다.
+ *    같은 색을 두 곳에서 쓰므로 한쪽을 바꾸면 다른 쪽도 함께 바꾼다.
+ *    (Vuetify 컴포넌트는 테마 색을, 순수 CSS 는 아래 토큰을 참조)
+ *
+ * 컨셉: "복숭아 크림 & 민트" — 따뜻하고 아기자기한 펫 돌봄 감성.
+ */
+
+:root {
+  /* ── Primitive: Coral (브랜드 주색 / 복숭아) ── */
+  --coral-50: #fff4ef;
+  --coral-100: #ffe4d7;
+  --coral-200: #ffc8b0;
+  --coral-300: #ffa985;
+  --coral-400: #fb8b5e;
+  --coral-500: #f26e45; /* primary */
+  --coral-600: #de5a34; /* hover · 밝은 배경 위 텍스트 */
+  --coral-700: #b8461f;
+
+  /* ── Primitive: Mint (보조색 / 민트) ── */
+  --mint-50: #e6f7f2;
+  --mint-100: #cbefe6;
+  --mint-200: #99e0d0;
+  --mint-300: #66cfba;
+  --mint-400: #38bda3;
+  --mint-500: #1fa38c; /* secondary */
+  --mint-600: #15806d;
+
+  /* ── Primitive: Butter (강조 / 버터옐로) ── */
+  --butter-100: #fff2cf;
+  --butter-300: #ffd982;
+  --butter-500: #ffc24b;
+  --butter-600: #f0a500;
+
+  /* ── Primitive: Blush (하트·배지 / 블러시핑크) ── */
+  --blush-100: #ffe1ea;
+  --blush-300: #ffa9c1;
+  --blush-500: #f26a8d;
+
+  /* ── Primitive: Sky (정보 / 하늘) ── */
+  --sky-100: #dcefff;
+  --sky-500: #2e8bd0;
+
+  /* ── Primitive: Ink (텍스트 / 따뜻한 브라운) ── */
+  --ink-900: #3a2a20;
+  --ink-700: #57433a;
+  --ink-500: #8b7568;
+  --ink-300: #c9b8ae;
+  --ink-100: #efe4dc;
+
+  /* ── Primitive: Cream (배경·표면) ── */
+  --cream-page: #fff8f1;
+  --cream-deep: #fdeee1;
+  --cream-tint: #fff3ea;
+  --surface: #ffffff;
+
+  /* ── Primitive: Status ── */
+  --red-500: #e24141;
+  --green-500: #3cae7a;
+  --amber-500: #f2a63b;
+
+  /* ─────────────────────────────────────────────
+   * Semantic (의미 토큰) — 컴포넌트는 여기만 참조
+   * ───────────────────────────────────────────── */
+  --color-primary: var(--coral-500);
+  --color-primary-strong: var(--coral-600);
+  --color-primary-soft: var(--coral-100);
+  --color-secondary: var(--mint-500);
+  --color-secondary-soft: var(--mint-100);
+  --color-accent: var(--butter-500);
+  --color-accent-soft: var(--butter-100);
+  --color-blush: var(--blush-500);
+  --color-blush-soft: var(--blush-100);
+
+  --color-bg: var(--cream-page);
+  --color-bg-deep: var(--cream-deep);
+  --color-surface: var(--surface);
+  --color-surface-tint: var(--cream-tint);
+
+  --color-text: var(--ink-700);
+  --color-heading: var(--ink-900);
+  --color-muted: var(--ink-500);
+  --color-line: var(--ink-100);
+  --color-line-strong: var(--ink-300);
+
+  --color-danger: var(--red-500);
+  --color-success: var(--green-500);
+  --color-warning: var(--amber-500);
+  --color-info: var(--sky-500);
+
+  /* ── 반경(Radius) — 동글동글할수록 아기자기 ── */
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+  --radius-pill: 999px;
+
+  /* ── 그림자(Elevation) — 따뜻한 코랄 틴트, 부드럽게 ── */
+  --shadow-xs: 0 1px 3px rgba(184, 70, 31, 0.08);
+  --shadow-sm: 0 6px 16px rgba(210, 110, 70, 0.1);
+  --shadow-md: 0 12px 28px rgba(210, 110, 70, 0.14);
+  --shadow-lg: 0 20px 48px rgba(210, 110, 70, 0.18);
+  --shadow-primary: 0 8px 20px rgba(242, 110, 69, 0.32);
+  --shadow-secondary: 0 8px 20px rgba(31, 163, 140, 0.3);
+
+  /* ── 타이포그래피 ── */
+  --font-display: 'Jua', 'Noto Sans KR', system-ui, sans-serif;
+  --font-body: 'Noto Sans KR', 'Pretendard', system-ui, -apple-system, sans-serif;
+
+  /* ── 모션 ── */
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-fast: 0.16s;
+  --dur-base: 0.24s;
+}

@@ -8,6 +8,7 @@ import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
 import { ApiError } from '@/api/client'
+import PageHeader from '@/components/PageHeader.vue'
 import { createRecurringApi } from '@/api/recurringApi'
 import { useOwnerPets } from '@/composables/usePets'
 import { useAuthStore } from '@/stores/authStore'
@@ -112,15 +113,12 @@ const submit = async (): Promise<void> => {
         md="8"
         class="mx-auto"
       >
-        <h1 class="text-h6 font-weight-bold mb-1">
-          정기 돌봄 설정
-        </h1>
-        <div
-          v-if="sitterName"
-          class="text-body-2 text-medium-emphasis mb-4"
-        >
-          {{ sitterName }} 시터와 매주 반복되는 돌봄을 설정합니다.
-        </div>
+        <PageHeader
+          icon="mdi-calendar-sync"
+          title="정기 돌봄 설정"
+          :subtitle="sitterName ? `${sitterName} 시터와 매주 반복 돌봄` : '매주 반복되는 돌봄을 설정해요'"
+          tone="mint"
+        />
 
         <VAlert
           v-if="!sitterId"
@@ -137,14 +135,14 @@ const submit = async (): Promise<void> => {
           variant="tonal"
           class="pa-8 text-center"
         >
-          <VIcon
-            icon="mdi-calendar-sync"
-            size="64"
-            color="success"
-            class="mb-4"
-          />
+          <div class="state-badge state-badge--mint mb-4">
+            <VIcon
+              icon="mdi-calendar-sync"
+              size="46"
+            />
+          </div>
           <div class="text-h6 mb-2">
-            정기 돌봄이 신청되었어요
+            정기 돌봄이 신청되었어요 🐾
           </div>
           <div class="text-body-2 text-medium-emphasis">
             매주 선택하신 요일에 돌봄이 반복됩니다.

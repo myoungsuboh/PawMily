@@ -9,6 +9,7 @@
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
+import PageHeader from '@/components/PageHeader.vue'
 import { useSitterSearch } from '@/composables/useSitters'
 import type { SitterSearchParams } from '@/types/sitter'
 
@@ -71,9 +72,11 @@ const openProfile = (sitterId: string): void => {
         md="8"
         class="mx-auto"
       >
-        <h1 class="text-h6 font-weight-bold mb-4">
-          시터 검색
-        </h1>
+        <PageHeader
+          icon="mdi-magnify"
+          title="시터 검색"
+          subtitle="우리 동네 믿음직한 시터를 찾아보세요"
+        />
 
         <!-- 검색 필터 -->
         <VCard

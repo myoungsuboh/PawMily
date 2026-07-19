@@ -44,9 +44,22 @@ onMounted(load)
         md="8"
         class="mx-auto"
       >
-        <h1 class="text-h6 font-weight-bold mb-4">
-          시터 홈 🐾
-        </h1>
+        <header class="greet mb-5">
+          <div class="greet__avatar floaty-slow">
+            <VIcon
+              icon="mdi-hand-heart"
+              size="26"
+            />
+          </div>
+          <div>
+            <p class="greet__hi">
+              시터 홈 🐾
+            </p>
+            <h1 class="greet__title font-display">
+              오늘도 좋은 하루 보내세요
+            </h1>
+          </div>
+        </header>
 
         <template v-if="loading">
           <VSkeletonLoader
@@ -196,4 +209,34 @@ onMounted(load)
   </VContainer>
 </template>
 
-<style scoped></style>
+<style scoped>
+/* 인사 헤더 */
+.greet {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.greet__avatar {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  border-radius: var(--radius-pill);
+  color: #fff;
+  background: linear-gradient(145deg, var(--mint-400), var(--mint-600));
+  box-shadow: var(--shadow-secondary);
+}
+.greet__hi {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+.greet__title {
+  margin: 2px 0 0;
+  font-size: 1.35rem;
+  color: var(--color-heading);
+  line-height: 1.25;
+}
+</style>

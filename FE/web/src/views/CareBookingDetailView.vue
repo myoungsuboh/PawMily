@@ -21,6 +21,7 @@ import {
 } from '@/api/careProgressApi'
 import { ApiError } from '@/api/client'
 import { createDailyLogApi } from '@/api/dailyLogApi'
+import PageHeader from '@/components/PageHeader.vue'
 import { useTimeline } from '@/composables/useTimeline'
 import { useAuthStore } from '@/stores/authStore'
 import type { BookingStatus } from '@/types/booking'
@@ -285,18 +286,21 @@ onBeforeUnmount(stopGeoWatch)
         md="8"
         class="mx-auto"
       >
-        <div class="d-flex align-center justify-space-between mb-4">
-          <h1 class="text-h6 font-weight-bold">
-            돌봄 상세
-          </h1>
-          <VChip
-            v-if="currentStatus"
-            :color="statusColor(currentStatus)"
-            variant="flat"
-          >
-            {{ currentStatus }}
-          </VChip>
-        </div>
+        <PageHeader
+          icon="mdi-timeline-text"
+          title="돌봄 상세"
+          subtitle="타임라인과 돌봄 기록을 확인해요"
+        >
+          <template #action>
+            <VChip
+              v-if="currentStatus"
+              :color="statusColor(currentStatus)"
+              variant="flat"
+            >
+              {{ currentStatus }}
+            </VChip>
+          </template>
+        </PageHeader>
 
         <!-- 시터 수락 액션 -->
         <VAlert

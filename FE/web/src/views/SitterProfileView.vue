@@ -103,7 +103,9 @@ const applyRecurring = (): void => {
                   />
                 </VAvatar>
               </template>
-              <VCardTitle>{{ data.name }}</VCardTitle>
+              <VCardTitle class="font-display">
+                {{ data.name }}
+              </VCardTitle>
               <VCardSubtitle>
                 <span v-if="averageRating !== null">
                   <VIcon
