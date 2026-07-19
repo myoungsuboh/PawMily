@@ -13,6 +13,7 @@ import { ApiError } from '@/api/client'
 import { useOwnerPets } from '@/composables/usePets'
 import { useAuthStore } from '@/stores/authStore'
 import type { CareScheduleResult, ScheduleType } from '@/types/schedule'
+import { todayLocalStr } from '@/utils/date'
 
 const auth = useAuthStore()
 const ownerId = computed(() => auth.userId)
@@ -30,8 +31,8 @@ const typeOptions: { value: ScheduleType; label: string }[] = [
 const typeLabel = (t: ScheduleType): string =>
   typeOptions.find((o) => o.value === t)?.label ?? t
 
-// 오늘 이후만 선택 가능 (POL-06)
-const todayStr = new Date().toISOString().slice(0, 10)
+// 오늘 이후만 선택 가능 (POL-06) — 로컬 기준 (utils/date)
+const todayStr = todayLocalStr()
 
 const form = ref({
   petId: '',

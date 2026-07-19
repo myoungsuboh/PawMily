@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!--
+  RecurringCareBookingMapper — 정기 돌봄 예약·회차 (ENT-12/13 / AGG-03)
+  skills/db/soft-delete-soft-delete-audit.md 규칙 4: 조회에 deleted_at IS NULL
+  skills/db/mybatis-mybatis-mapper.md 규칙 3: 회차 전이는 CAS(WHERE status='SCHEDULED')
+-->
+<mapper namespace="com.petcare.carebooking.dao.RecurringCareBookingDao">
+
+    <insert id="insertRecurring">
+        INSERT INTO recurring_care_bookings
+            (id, owner_id, sitter_id, pet_id, care_type, start_time, end_time,
+             start_date, end_date, payment_method_id, status, created_by)
+        VALUES
+            (#{id}, #{ownerId}, #{sitterId}, #{petId}, #{careType}, #{startTime}, #{endTime},
+             #{startDate}, #{endDate}, #{paymentMethodId}, #{status}, #{ownerId})
+    </insert>
+
+    <insert id="insertRepeatDays">
+        INSERT INTO recurring_care_booking_repeat_days (recurring_care_booking_id, day_of_week)
+        VALUES
+        <foreach collection="days" item="d" separator=",">
+            (#{recurringId}, #{d})
+        </foreach>
+    </insert>
+
+    <insert id="insertSessions">
+        INSERT INTO recurring_care_booking_sessions
+            (id, recurring_care_booking_id, scheduled_date, sitter_id, status,
+             skip_reason, sitter_unavailable, created_by)
+        VALUES
+        <foreach collection="sessions" item="s" separator=",">
+            (#{s.id}, #{s.recurringCareBookingId}, #{s.scheduledDate}, #{s.sitterId}, #{s.status},
+             #{s.skipReason}, #{s.sitterUnavailable}, #{createdBy})
+        </foreach>
+    </insert>
+
+    <select id="findSitterIdOfRecurring" resultType="java.util.UUID">
+        SELECT sitter_id
+          FROM recurring_care_bookings
+         WHERE id = #{recurringId}
+           AND deleted_at IS NULL
+    </select>
+
+    <resultMap id="sessionMap" type="com.petcare.carebooking.domain.RecurringCareBookingSession">
+        <id     property="id"                     column="id"/>
+        <result property="recurringCareBookingId"  column="recurring_care_booking_id"/>
+        <result property="scheduledDate"           column="scheduled_date"/>
+        <result property="sitterId"                column="sitter_id"/>
+        <result property="status"                  column="status"/>
+        <result property="skipReason"              column="skip_reason"/>
+        <result property="sitterUnavailable"       column="sitter_unavailable"/>
+    </resultMap>
+
+    <select id="findSession" resultMap="sessionMap">
+        SELECT id, recurring_care_booking_id, scheduled_date, sitter_id, status,
+               skip_reason, sitter_unavailable
+          FROM recurring_care_booking_sessions
+         WHERE id = #{sessionId}
+           AND recurring_care_booking_id = #{recurringId}
+           AND deleted_at IS NULL
+    </select>
+
+    <!-- SCHEDULED 일 때만 SKIPPED 로. 0 건이면 이미 처리됨 → INVALID_SESSION_STATUS -->
+    <update id="skipSession">
+        UPDATE recurring_care_booking_sessions
+           SET status = 'SKIPPED',
+               skip_reason = #{skipReason},
+               sitter_unavailable = true,
+               updated_by = #{updatedBy}
+         WHERE id = #{sessionId}
+           AND status = 'SCHEDULED'
+           AND deleted_at IS NULL
+    </update>
+
+</mapper>

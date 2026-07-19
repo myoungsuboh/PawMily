@@ -100,6 +100,20 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/CareScheduleView.vue'),
     meta: { roles: ['pet_owner'] },
   },
+  {
+    // SCREEN-05 사전 미팅 예약 — 보호자 전용 (POST .../premeetings)
+    path: '/carebookings/:bookingId/premeeting',
+    name: 'carebooking-premeeting',
+    component: () => import('@/views/PreMeetingView.vue'),
+    meta: { roles: ['pet_owner'] },
+  },
+  {
+    // SCREEN-16 정기 돌봄 설정 — 보호자 전용 (POST /recurring-carebookings)
+    path: '/recurring-carebookings/settings',
+    name: 'recurring-settings',
+    component: () => import('@/views/RecurringSettingsView.vue'),
+    meta: { roles: ['pet_owner'] },
+  },
 ]
 
 const router = createRouter({

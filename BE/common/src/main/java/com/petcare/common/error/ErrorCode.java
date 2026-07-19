@@ -48,7 +48,19 @@ public enum ErrorCode {
     // code 이름은 1_spack.md PATCH accept 에러표의 wire code "INVALID_STATUS" 와 정확히 일치해야 한다
     INVALID_STATUS(HttpStatus.BAD_REQUEST, "이미 처리된 돌봄 신청입니다"),
     // 해당 돌봄의 시터/보호자가 아님 (accept·timeline 소유권 검사)
-    FORBIDDEN_ACCESS(HttpStatus.FORBIDDEN, "권한이 없습니다");
+    FORBIDDEN_ACCESS(HttpStatus.FORBIDDEN, "권한이 없습니다"),
+
+    // ── 사전 미팅 (POST .../premeetings, PATCH /premeetings/{id}/status) ──
+    // 유효하지 않은 미팅 시간 또는 이미 돌봄이 확정된 경우
+    INVALID_MEETING_TIME(HttpStatus.BAD_REQUEST, "유효하지 않은 미팅 시간입니다"),
+    MEETING_NOT_FOUND(HttpStatus.NOT_FOUND, "사전 미팅을 찾을 수 없습니다"),
+
+    // ── 정기 돌봄 (POST /recurring-carebookings, PATCH .../sessions/{id}/skip) ──
+    // 반복 요일·시작일·종료일 등 일정 정보가 유효하지 않음
+    INVALID_SCHEDULE(HttpStatus.BAD_REQUEST, "유효하지 않은 정기 돌봄 일정입니다"),
+    // 이미 시작되었거나 취소된 회차를 건너뛰려 함
+    INVALID_SESSION_STATUS(HttpStatus.BAD_REQUEST, "이미 처리되었거나 유효하지 않은 회차입니다"),
+    BOOKING_OR_SESSION_NOT_FOUND(HttpStatus.NOT_FOUND, "정기 돌봄 또는 회차를 찾을 수 없습니다");
 
     private final HttpStatus status;
     private final String message;

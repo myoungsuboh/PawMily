@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!--
+  PreMeetingMapper — 사전 미팅 (ENT-11 / DENT-03)
+  skills/db/soft-delete-soft-delete-audit.md 규칙 4: 조회에 deleted_at IS NULL
+  skills/db/mybatis-mybatis-mapper.md 규칙 3: 상태 전이는 CAS(WHERE status=...)
+-->
+<mapper namespace="com.petcare.carebooking.dao.PreMeetingDao">
+
+    <resultMap id="preMeetingMap" type="com.petcare.carebooking.domain.PreMeeting">
+        <id     property="id"            column="id"/>
+        <result property="careBookingId" column="care_booking_id"/>
+        <result property="ownerId"       column="owner_id"/>
+        <result property="sitterId"      column="sitter_id"/>
+        <result property="scheduledTime" column="scheduled_time"/>
+        <result property="status"        column="status"/>
+    </resultMap>
+
+    <insert id="insert">
+        INSERT INTO pre_meetings
+            (id, care_booking_id, owner_id, sitter_id, scheduled_time, status, created_by)
+        VALUES
+            (#{id}, #{careBookingId}, #{ownerId}, #{sitterId}, #{scheduledTime}, #{status}, #{ownerId})
+    </insert>
+
+    <select id="findById" resultMap="preMeetingMap">
+        SELECT id, care_booking_id, owner_id, sitter_id, scheduled_time, status
+          FROM pre_meetings
+         WHERE id = #{id}
+           AND deleted_at IS NULL
+    </select>
+
+    <!-- PENDING 일 때만 목표 상태로 전이. 0 건이면 이미 처리됨 → INVALID_STATUS_TRANSITION -->
+    <update id="updateStatus">
+        UPDATE pre_meetings
+           SET status = #{newStatus},
+               updated_by = #{updatedBy}
+         WHERE id = #{id}
+           AND status = 'PENDING'
+           AND deleted_at IS NULL
+    </update>
+
+</mapper>

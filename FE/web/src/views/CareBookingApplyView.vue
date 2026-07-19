@@ -14,6 +14,7 @@ import { ApiError } from '@/api/client'
 import { useOwnerPets } from '@/composables/usePets'
 import { useAuthStore } from '@/stores/authStore'
 import type { CareType } from '@/types/booking'
+import { todayLocalStr } from '@/utils/date'
 
 const route = useRoute()
 const router = useRouter()
@@ -31,8 +32,8 @@ const careTypeOptions: { value: CareType; label: string }[] = [
   { value: 'VISITING', label: '방문 돌봄' },
 ]
 
-// 오늘 이후만 (과거 예약 방지)
-const todayStr = new Date().toISOString().slice(0, 10)
+// 오늘 이후만 (과거 예약 방지) — 로컬 기준 (utils/date)
+const todayStr = todayLocalStr()
 
 const form = ref({
   petId: '',

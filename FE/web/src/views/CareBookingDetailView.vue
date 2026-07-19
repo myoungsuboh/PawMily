@@ -76,6 +76,15 @@ const canAccept = computed(
   () => auth.isSitter && currentStatus.value === 'PENDING',
 )
 
+// 사전 미팅은 '돌봄 확정 전'(PENDING) 단계에서 보호자가 요청한다.
+const canRequestPreMeeting = computed(
+  () => auth.isOwner && currentStatus.value === 'PENDING',
+)
+
+const goToPreMeeting = (): void => {
+  router.push({ name: 'carebooking-premeeting', params: { bookingId: bookingId.value } })
+}
+
 const accept = async (): Promise<void> => {
   actionError.value = null
   accepting.value = true
@@ -143,6 +152,25 @@ const accept = async (): Promise<void> => {
               @click="accept"
             >
               수락하기
+            </VBtn>
+          </VCardText>
+        </VCard>
+
+        <!-- 보호자: 확정 전 사전 미팅 요청 -->
+        <VCard
+          v-if="canRequestPreMeeting"
+          variant="tonal"
+          class="mb-6"
+        >
+          <VCardText class="d-flex align-center justify-space-between flex-wrap ga-2">
+            <span>확정 전에 시터와 미리 만나보는 사전 미팅을 요청할 수 있어요.</span>
+            <VBtn
+              variant="flat"
+              color="primary"
+              prepend-icon="mdi-calendar-clock"
+              @click="goToPreMeeting"
+            >
+              사전 미팅 예약
             </VBtn>
           </VCardText>
         </VCard>

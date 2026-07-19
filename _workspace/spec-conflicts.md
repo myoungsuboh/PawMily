@@ -359,3 +359,28 @@ IMPLEMENTATION-CHECKLIST 가 `Entities(20)` 와 `Domain Entities(9)` 를 **각�
 `pg_advisory_xact_lock(sitterId)` 로 직렬화한다(`CareBookingService.accept`). 겹치면 409
 `SITTER_UNAVAILABLE` 로 거절 — 스펙 accept 에러표(400/403/404)에 없는 상태코드지만, 충돌 R 의
 이중 예약 방지 불변식을 지키기 위한 필요한 확장이다(요구 발명이 아니라 명시 불변식의 강제).
+
+## 충돌 S~T — 사전 미팅/정기 돌봄 (Phase 7)
+
+### 충돌 S — PreMeeting·Session 상태 enum: 1_spack vs 2_ddd vs DB
+| 소스 | PreMeeting 상태 | Session 상태 |
+|---|---|---|
+| `1_spack.md` (API 응답/요청) | PENDING·ACCEPTED·COMPLETED·CANCELLED | SCHEDULED·SKIPPED·COMPLETED·CANCELLED |
+| `2_ddd.md` (권위 표) | REQUESTED·CONFIRMED·CANCELLED·COMPLETED | SCHEDULED·CANCELLED·COMPLETED (**SKIPPED 없음**) |
+| `V1__init_schema.sql` CHECK | PENDING·ACCEPTED·COMPLETED·CANCELLED | SCHEDULED·SKIPPED·COMPLETED·CANCELLED |
+
+**채택: 1_spack + DB (충돌 D 계열 일관)** — API 가 실제로 주고받는 값이자 DB CHECK 제약과
+일치하는 값. 특히 skip API 는 상태를 `SKIPPED` 로 바꾸는데 2_ddd 에는 SKIPPED 가 아예 없어
+2_ddd 를 따르면 skip 이 불가능하다. Phase 1 에서 DB 를 이미 이 값으로 만들었고(충돌 D),
+FE 가 보는 값도 이와 같아야 하므로 1_spack/DB 를 최종 채택.
+
+### 충돌 T — 정기 돌봄 회차 생성 범위(종료일 없을 때) 미명시
+`POST /recurring-carebookings` 는 endDate 를 선택값으로 두지만, skip API 가 다룰 개별 회차
+(`recurring_care_booking_sessions`)를 언제·얼마나 생성하는지 스펙에 없다.
+
+**채택: 신청 시 반복 요일마다 회차를 즉시 생성하되, 생성 지평은 endDate 유무와 무관하게
+최대 startDate+90일로 상한**(`OPEN_ENDED_HORIZON_DAYS`). endDate 가 지평보다 가까우면 endDate 까지만.
+무한/장기 정기의 회차를 무한 생성하면 단일 다중행 INSERT 의 바인드 파라미터가 PostgreSQL 한도
+(65535)를 넘어 요청이 500 으로 실패하므로(어드버서리얼 리뷰 확정 결함) 유한 지평으로 제한했다.
+지평 너머 연장 생성·주간 자동 결제(POL-05)는 스케줄러(Phase 10/12) 몫.
+결제(POL-05, 500 PAYMENT_FAILED)는 결제 서비스가 없는 현재 미연동 — paymentMethodId 는 보관만.

@@ -34,8 +34,8 @@
 - [ ] `POST /api/v1/auth/social/google/login` — 소셜 로그인 (Google) [→ 시터 관리 서비스]  ←구현위치: 
 - [ ] `POST /api/v1/auth/social/kakao/login` — 소셜 로그인 (Kakao) [→ 돌봄 예약 서비스]  ←구현위치: 
 - [ ] `PUT /api/v1/users/{userId}/role` — 사용자 역할 선택 [→ 돌봄 예약 서비스]  ←구현위치: 
-- [ ] `POST /api/v1/carebookings/{bookingId}/premeetings` — 사전 미팅 예약 [→ 사용자 인증 서비스]  ←구현위치: 
-- [ ] `PATCH /api/v1/premeetings/{meetingId}/status` — 사전 미팅 상태 변경 (시터 수락/거절) [→ 돌봄 예약 서비스]  ←구현위치: 
+- [x] `POST /api/v1/carebookings/{bookingId}/premeetings` — 사전 미팅 예약 [→ 사용자 인증 서비스]  ←구현위치: BE/care-booking-service/.../controller/PreMeetingController.java, service/PreMeetingService.java (애그리거트 소유 기준 재배정)
+- [x] `PATCH /api/v1/premeetings/{meetingId}/status` — 사전 미팅 상태 변경 (시터 수락/거절) [→ 돌봄 예약 서비스]  ←구현위치: BE/care-booking-service/.../controller/PreMeetingController.java (updateStatus, CAS PENDING→ACCEPTED|CANCELLED)
 - [ ] `GET /api/v1/users/{userId}/dashboard/owner` — 보호자 대시보드 조회 [→ 펫 관리 서비스]  ←구현위치: 
 - [ ] `GET /api/v1/users/{userId}/dashboard/sitter` — 시터 대시보드 조회 [→ 펫 관리 서비스]  ←구현위치: 
 - [ ] `POST /api/v1/payments` — 돌봄비 결제 [→ 시터 관리 서비스]  ←구현위치: 
@@ -45,8 +45,8 @@
 - [ ] `POST /api/v1/carebookings/{bookingId}/disputes` — 분쟁 접수 [→ 돌봄 진행 서비스]  ←구현위치: 
 - [ ] `PATCH /api/v1/disputes/{disputeId}/status` — 분쟁 상태 변경 (운영팀) [→ 분쟁 관리 서비스]  ←구현위치: 
 - [ ] `GET /api/v1/users/{userId}/favorite-sitters` — 단골 시터 목록 조회 [→ 돌봄 예약 서비스]  ←구현위치: 
-- [ ] `POST /api/v1/recurring-carebookings` — 정기 돌봄 서비스 신청 [→ 사용자 인증 서비스]  ←구현위치: 
-- [ ] `PATCH /api/v1/recurring-carebookings/{recurringBookingId}/sessions/{sessionId}/skip` — 정기 돌봄 회차 건너뛰기 [→ 분쟁 관리 서비스]  ←구현위치: 
+- [x] `POST /api/v1/recurring-carebookings` — 정기 돌봄 서비스 신청 [→ 사용자 인증 서비스]  ←구현위치: BE/care-booking-service/.../controller/RecurringCareBookingController.java, service/RecurringCareBookingService.java (반복요일마다 회차 생성; 결제는 Phase 10)
+- [x] `PATCH /api/v1/recurring-carebookings/{recurringBookingId}/sessions/{sessionId}/skip` — 정기 돌봄 회차 건너뛰기 [→ 분쟁 관리 서비스]  ←구현위치: BE/care-booking-service/.../service/RecurringCareBookingService.java (skipSession, CAS SCHEDULED→SKIPPED)
 
 ## Entities (20)
 - [ ] Entity `AuthToken` (속성 5개)  ←구현위치: 
@@ -59,9 +59,9 @@
 - [ ] Entity `Notification` (속성 6개)  ←구현위치: 
 - [ ] Entity `Payment` (속성 10개)  ←구현위치: 
 - [ ] Entity `Pet` (속성 13개)  ←구현위치: 
-- [ ] Entity `PreMeeting` (속성 6개)  ←구현위치: 
-- [ ] Entity `RecurringCareBooking` (속성 12개)  ←구현위치: 
-- [ ] Entity `RecurringCareBookingSession` (속성 6개)  ←구현위치: 
+- [x] Entity `PreMeeting` (속성 6개)  ←구현위치: BE/care-booking-service/.../domain/PreMeeting.java (+PreMeetingStatus), 테이블 pre_meetings (V1)
+- [x] Entity `RecurringCareBooking` (속성 12개)  ←구현위치: BE/care-booking-service/.../domain/RecurringCareBooking.java (+RecurringStatus, repeatDays 3NF), 테이블 recurring_care_bookings (V1)
+- [x] Entity `RecurringCareBookingSession` (속성 6개)  ←구현위치: BE/care-booking-service/.../domain/RecurringCareBookingSession.java (+SessionStatus), 테이블 recurring_care_booking_sessions (V1)
 - [ ] Entity `Refund` (속성 7개)  ←구현위치: 
 - [ ] Entity `Review` (속성 7개)  ←구현위치: 
 - [ ] Entity `Settlement` (속성 6개)  ←구현위치: 
@@ -100,7 +100,7 @@
 - [ ] Screen `로그인/가입` (`/auth/login`) (→ API: API-26, API-25, API-34)  ←구현위치: 
 - [ ] Screen `마이 펫` (`/my-pets`) (→ API: API-30, API-10)  ←구현위치: 
 - [ ] Screen `보호자 메인` (`/owner/dashboard`) (→ API: API-01)  ←구현위치: 
-- [ ] Screen `사전 미팅 예약` (`/carebookings/{bookingId}/premeeting`) (→ API: API-29, API-20)  ←구현위치: 
+- [x] Screen `사전 미팅 예약` (`/carebookings/{bookingId}/premeeting`) (→ API: API-29, API-20)  ←구현위치: FE/web/src/views/PreMeetingView.vue (POST .../premeetings — 화면설명 기준 재배정, 충돌 A-2: 실제 API-23)
 - [ ] Screen `서비스 인트로` (`/intro`)  ←구현위치: 
 - [ ] Screen `시터 검색` (`/sitter/search`) (→ API: API-04)  ←구현위치: 
 - [ ] Screen `시터 등록 및 심사` (`/sitter/registration`) (→ API: API-24, API-33)  ←구현위치: 
@@ -111,12 +111,12 @@
 - [x] Screen `돌봄 신청` (`/carebookings/apply`) (→ API: API-12)  ←구현위치: FE/web/src/views/CareBookingApplyView.vue (POST /carebookings — 화면설명 기준 재배정, 충돌 A 계열)
 - [~] Screen `돌봄 상세` (`/carebookings/{bookingId}/detail`) (→ API: API-16, API-09, API-15, API-08, API-14, API-23, API-13, API-18, API-22, API-17, API-07)  ←구현위치: FE/web/src/views/CareBookingDetailView.vue (Phase 6 범위=타임라인+수락 API-12/07; 일지·산책·분쟁 등 나머지는 Phase 8~11)
 - [x] Screen `돌봄 일정` (`/care-schedules`) (→ API: API-11)  ←구현위치: FE/web/src/views/CareScheduleView.vue (POST /careschedules — 화면설명 기준 재배정; 목록조회 API 는 스펙 부재)
-- [ ] Screen `정기 돌봄 설정` (`/recurring-carebookings/settings`) (→ API: API-21, API-32)  ←구현위치: 
+- [x] Screen `정기 돌봄 설정` (`/recurring-carebookings/settings`) (→ API: API-21, API-32)  ←구현위치: FE/web/src/views/RecurringSettingsView.vue (POST /recurring-carebookings — 화면설명 기준 재배정, 충돌 A-2: 실제 API-34)
 
 ## Aggregates (정합성 경계) (11)
 - [ ] Aggregate `Payment` (불변식 2개) [→ 결제 정산 서비스]  ←구현위치: 
 - [x] Aggregate `CareBooking` (불변식 2개) [→ 돌봄 예약 서비스]  ←구현위치: BE/care-booking-service (startDate<=endDate DB CHECK; 이중 예약 방지 accept 재검사+자문잠금)
-- [ ] Aggregate `RecurringCareBooking` (불변식 2개) [→ 돌봄 예약 서비스]  ←구현위치: 
+- [x] Aggregate `RecurringCareBooking` (불변식 2개) [→ 돌봄 예약 서비스]  ←구현위치: BE/care-booking-service (repeatDays 비어있지 않음, status ACTIVE 로 생성; 회차 SCHEDULED 자동 생성)
 - [x] Aggregate `CareSchedule` (불변식 2개) [→ 돌봄 일정 서비스]  ←구현위치: BE/care-schedule-service (미래 날짜 POL-06, 반복 종료일 > 시작일)
 - [ ] Aggregate `DailyLog` (불변식 2개) [→ 돌봄 진행 서비스]  ←구현위치: 
 - [ ] Aggregate `WalkRecord` (불변식 2개) [→ 돌봄 진행 서비스]  ←구현위치: 
@@ -129,9 +129,9 @@
 ## Domain Entities (데이터 모델) (9)
 - [ ] Domain Entity `Refund` (속성 6개)  ←구현위치: 
 - [ ] Domain Entity `Settlement` (속성 6개)  ←구현위치: 
-- [ ] Domain Entity `PreMeeting` (속성 6개)  ←구현위치: 
+- [x] Domain Entity `PreMeeting` (속성 6개)  ←구현위치: BE/care-booking-service/.../domain/PreMeeting.java (CareBooking 애그리거트 소속)
 - [ ] Domain Entity `Review` (속성 7개)  ←구현위치: 
-- [ ] Domain Entity `RecurringCareBookingSession` (속성 5개)  ←구현위치: 
+- [x] Domain Entity `RecurringCareBookingSession` (속성 5개)  ←구현위치: BE/care-booking-service/.../domain/RecurringCareBookingSession.java (RecurringCareBooking 애그리거트 소속)
 - [ ] Domain Entity `CheckinCheckoutRecord` (속성 6개)  ←구현위치: 
 - [ ] Domain Entity `DailySummary` (속성 9개)  ←구현위치: 
 - [ ] Domain Entity `WalkPathPoint` (속성 5개)  ←구현위치: 

@@ -29,6 +29,14 @@ const applyBooking = (): void => {
     query: { sitterId: sitterId.value, sitterName: data.value?.name },
   })
 }
+
+const applyRecurring = (): void => {
+  // 정기 돌봄 설정 화면 (SCREEN-16).
+  router.push({
+    name: 'recurring-settings',
+    query: { sitterId: sitterId.value, sitterName: data.value?.name },
+  })
+}
 </script>
 
 <template>
@@ -211,6 +219,16 @@ const applyBooking = (): void => {
             @click="applyBooking"
           >
             돌봄 신청하기
+          </VBtn>
+          <VBtn
+            color="primary"
+            variant="outlined"
+            block
+            class="mt-2"
+            prepend-icon="mdi-calendar-sync"
+            @click="applyRecurring"
+          >
+            정기 돌봄 신청
           </VBtn>
         </template>
       </VCol>

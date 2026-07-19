@@ -1,7 +1,9 @@
 package com.petcare.carebooking;
 
+import java.time.Clock;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 
 /**
@@ -21,5 +23,11 @@ public class CareBookingApplication {
 
     public static void main(String[] args) {
         SpringApplication.run(CareBookingApplication.class, args);
+    }
+
+    /** 사전 미팅 미래 시각 검증용 Clock. UTC 고정 (scheduledTime 이 UTC 기준). */
+    @Bean
+    public Clock clock() {
+        return Clock.systemUTC();
     }
 }
