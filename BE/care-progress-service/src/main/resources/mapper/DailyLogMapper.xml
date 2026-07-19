@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!--
+  DailyLogMapper — 돌봄일지 (ENT-05 / AGG-05)
+  skills/db/soft-delete-soft-delete-audit.md 규칙 4: 조회에 deleted_at IS NULL
+  충돌 J: 예약/시터는 소유 서비스가 아니지만 공유 DB(DB-01)를 직접 조회한다.
+-->
+<mapper namespace="com.petcare.careprogress.dao.DailyLogDao">
+
+    <resultMap id="bookingRefMap" type="com.petcare.careprogress.domain.BookingRef">
+        <constructor>
+            <arg column="sitter_id" javaType="java.util.UUID"/>
+            <arg column="pet_id"    javaType="java.util.UUID"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findBookingRef" resultMap="bookingRefMap">
+        SELECT sitter_id, pet_id
+          FROM care_bookings
+         WHERE id = #{bookingId}
+           AND deleted_at IS NULL
+    </select>
+
+    <select id="findSitterIdByUserId" resultType="java.util.UUID">
+        SELECT id
+          FROM sitters
+         WHERE user_id = #{userId}
+           AND deleted_at IS NULL
+    </select>
+
+    <insert id="insert">
+        INSERT INTO daily_logs
+            (id, care_booking_id, sitter_id, pet_id, memo, image_url, log_time, created_by)
+        VALUES
+            (#{id}, #{careBookingId}, #{sitterId}, #{petId}, #{memo}, #{imageUrl}, #{logTime}, #{createdBy})
+    </insert>
+
+</mapper>

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 // SCREEN-14 돌봄 상세 (route: /carebookings/:bookingId/detail)
 // 1_spack.md 설명: "돌봄 타임라인, 일지 작성, 체크인/아웃, 분쟁 접수 기능 등을 표시하는 화면"
-// 이번 Phase 6 범위의 호출 API:
+// 호출 API (Phase 6~):
 //   - GET  /api/v1/carebookings/{bookingId}/timeline (타임라인 조회)
 //   - PATCH /api/v1/carebookings/{bookingId}/accept   (시터의 돌봄 수락)
-//   일지·체크인/아웃·산책·분쟁 등 나머지 기능은 Phase 8~11 에서 이 화면에 더해진다.
+//   - POST /api/v1/carebookings/{bookingId}/dailylogs (시터의 돌봄일지 작성 — Phase 8)
+//   체크인/아웃·산책·분쟁 등 나머지 기능은 Phase 9~11 에서 이 화면에 더해진다.
 //
 // script 정렬: imports → state → 헬퍼 → computed → 로직 (script-setup-vue-sfc-structure 규칙 4)
 import { computed, ref, watch } from 'vue'
@@ -12,6 +13,7 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { acceptBookingApi } from '@/api/bookingApi'
 import { ApiError } from '@/api/client'
+import { createDailyLogApi } from '@/api/dailyLogApi'
 import { useTimeline } from '@/composables/useTimeline'
 import { useAuthStore } from '@/stores/authStore'
 import type { BookingStatus } from '@/types/booking'
@@ -86,6 +88,7 @@ const goToPreMeeting = (): void => {
 }
 
 const accept = async (): Promise<void> => {
+  if (accepting.value) return // 재진입 방지 (중복 수락 요청 차단)
   actionError.value = null
   accepting.value = true
   try {
@@ -101,6 +104,43 @@ const accept = async (): Promise<void> => {
       e instanceof ApiError ? e.message : '돌봄 수락에 실패했습니다. 잠시 후 다시 시도해 주세요.'
   } finally {
     accepting.value = false
+  }
+}
+
+// ── 돌봄일지 작성 (시터 전용) ──
+// 담당 시터만 작성 가능(서버가 소유권 재검증). 작성하면 타임라인에 DAILY_LOG 로 나타난다.
+//
+// 사진: 설계에 파일 저장 엔드포인트가 없어(충돌 P) 파일 업로드 대신 '이미지 URL'(호스팅된 주소)을
+// 받는다. 미리보기용 파일 피커는 두지 않는다 — 선택해도 서버로 못 올라가 조용히 사라지는 함정이라
+// 오히려 사진이 전달됐다고 오해하게 만들기 때문(어드버서리얼 리뷰 확정). file.size-file-upload
+// 스킬의 클라이언트 검증은 실제 업로드 경로가 생기는 시점(저장소 도입 후)에 적용한다.
+const canWriteLog = computed(() => auth.isSitter)
+
+const logForm = ref({ memo: '', imageUrl: '' })
+const logSubmitting = ref(false)
+const logError = ref<string | null>(null)
+
+const canSubmitLog = computed(() => logForm.value.memo.trim().length > 0)
+
+const submitLog = async (): Promise<void> => {
+  if (logSubmitting.value || !canSubmitLog.value) return // 재진입 방지
+  logError.value = null
+  logSubmitting.value = true
+  try {
+    await createDailyLogApi(bookingId.value, {
+      memo: logForm.value.memo.trim(),
+      imageUrl: logForm.value.imageUrl.trim() || null,
+    })
+    // 폼 비우고 타임라인 갱신 → 방금 작성한 일지가 DAILY_LOG 로 표시된다.
+    logForm.value.memo = ''
+    logForm.value.imageUrl = ''
+    await refetch()
+  } catch (e) {
+    // 4xx 인라인 처리: 400 INVALID_INPUT / 403 FORBIDDEN_ACCESS / 404 BOOKING_NOT_FOUND
+    logError.value =
+      e instanceof ApiError ? e.message : '돌봄일지 작성에 실패했습니다. 잠시 후 다시 시도해 주세요.'
+  } finally {
+    logSubmitting.value = false
   }
 }
 </script>
@@ -173,6 +213,60 @@ const accept = async (): Promise<void> => {
               사전 미팅 예약
             </VBtn>
           </VCardText>
+        </VCard>
+
+        <!-- 시터: 돌봄일지 작성 -->
+        <VCard
+          v-if="canWriteLog"
+          variant="outlined"
+          class="mb-6"
+        >
+          <VCardTitle class="text-subtitle-1">
+            돌봄일지 작성
+          </VCardTitle>
+          <VCardText>
+            <VAlert
+              v-if="logError"
+              type="error"
+              variant="tonal"
+              density="compact"
+              class="mb-3"
+              closable
+              @click:close="logError = null"
+            >
+              {{ logError }}
+            </VAlert>
+
+            <VTextarea
+              v-model="logForm.memo"
+              label="메모 *"
+              rows="3"
+              counter="500"
+              maxlength="500"
+              placeholder="오늘 아이와 어떻게 지냈는지 남겨주세요"
+            />
+
+            <!-- 사진: 파일 저장소가 없어(충돌 P) 호스팅된 이미지 URL 로 첨부한다 -->
+            <VTextField
+              v-model="logForm.imageUrl"
+              label="사진 URL (선택)"
+              prepend-inner-icon="mdi-image-outline"
+              placeholder="https://…"
+              hint="보호자에게 보여줄 펫 사진의 웹 주소"
+              persistent-hint
+            />
+          </VCardText>
+          <VCardActions>
+            <VSpacer />
+            <VBtn
+              color="primary"
+              :disabled="!canSubmitLog || logSubmitting"
+              :loading="logSubmitting"
+              @click="submitLog"
+            >
+              일지 등록
+            </VBtn>
+          </VCardActions>
         </VCard>
 
         <!-- 타임라인 -->

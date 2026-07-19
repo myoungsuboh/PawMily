@@ -19,7 +19,7 @@
 - [ ] `GET /api/v1/sitters/{sitterId}` — 시터 프로필 조회 [→ 시터 관리 서비스]  ←구현위치: 
 - [x] `POST /api/v1/carebookings` — 돌봄 신청 [→ 돌봄 진행 서비스]  ←구현위치: BE/care-booking-service/.../controller/CareBookingController.java, service/CareBookingService.java
 - [x] `PATCH /api/v1/carebookings/{bookingId}/accept` — 돌봄 매칭 확정 (시터 수락) [→ 결제 정산 서비스] ⚠️요청스펙미정(본문없음으로 확정)  ←구현위치: BE/care-booking-service/.../controller/CareBookingController.java (accept), service/CareBookingService.java (CAS+이중예약방지)
-- [ ] `POST /api/v1/carebookings/{bookingId}/dailylogs` — 돌봄일지 작성 [→ 돌봄 진행 서비스]  ←구현위치: 
+- [x] `POST /api/v1/carebookings/{bookingId}/dailylogs` — 돌봄일지 작성 [→ 돌봄 진행 서비스]  ←구현위치: BE/care-progress-service/.../controller/DailyLogController.java, service/DailyLogService.java (sitterId·petId 는 예약에서 파생; 타임라인에 DAILY_LOG 로 반영)
 - [ ] `POST /api/v1/carebookings/{bookingId}/reviews` — 돌봄 후기 작성 [→ 돌봄 진행 서비스]  ←구현위치: 
 - [ ] `POST /api/v1/carebookings/{bookingId}/checkin` — 돌봄 체크인 [→ 돌봄 진행 서비스] ⚠️요청스펙미정  ←구현위치: 
 - [ ] `POST /api/v1/carebookings/{bookingId}/checkout` — 돌봄 체크아웃 [→ 돌봄 진행 서비스] ⚠️요청스펙미정  ←구현위치: 
@@ -53,7 +53,7 @@
 - [x] Entity `CareBooking` (속성 13개)  ←구현위치: BE/care-booking-service/.../domain/CareBooking.java (+CareType, BookingStatus), 테이블 care_bookings (V1)
 - [x] Entity `CareSchedule` (속성 9개)  ←구현위치: BE/care-schedule-service/.../domain/CareSchedule.java (+ScheduleType), 테이블 care_schedules (V1)
 - [ ] Entity `CheckinCheckoutRecord` (속성 5개)  ←구현위치: 
-- [ ] Entity `DailyLog` (속성 7개)  ←구현위치: 
+- [x] Entity `DailyLog` (속성 7개)  ←구현위치: BE/care-progress-service/.../domain/DailyLog.java, 테이블 daily_logs (V1)
 - [ ] Entity `DailySummary` (속성 11개)  ←구현위치: 
 - [ ] Entity `Dispute` (속성 8개)  ←구현위치: 
 - [ ] Entity `Notification` (속성 6개)  ←구현위치: 
@@ -109,7 +109,7 @@
 - [ ] Screen `시터 프로필 상세` (`/sitter/{sitterId}/profile`) (→ API: API-12, API-05)  ←구현위치: 
 - [ ] Screen `단골 시터 목록` (`/favorite-sitters`) (→ API: API-06)  ←구현위치: 
 - [x] Screen `돌봄 신청` (`/carebookings/apply`) (→ API: API-12)  ←구현위치: FE/web/src/views/CareBookingApplyView.vue (POST /carebookings — 화면설명 기준 재배정, 충돌 A 계열)
-- [~] Screen `돌봄 상세` (`/carebookings/{bookingId}/detail`) (→ API: API-16, API-09, API-15, API-08, API-14, API-23, API-13, API-18, API-22, API-17, API-07)  ←구현위치: FE/web/src/views/CareBookingDetailView.vue (Phase 6 범위=타임라인+수락 API-12/07; 일지·산책·분쟁 등 나머지는 Phase 8~11)
+- [~] Screen `돌봄 상세` (`/carebookings/{bookingId}/detail`) (→ API: API-16, API-09, API-15, API-08, API-14, API-23, API-13, API-18, API-22, API-17, API-07)  ←구현위치: FE/web/src/views/CareBookingDetailView.vue (진행중=타임라인·수락·사전미팅·돌봄일지 작성/조회 API-12/07/08; 산책·요약·분쟁 등 나머지는 Phase 9~11)
 - [x] Screen `돌봄 일정` (`/care-schedules`) (→ API: API-11)  ←구현위치: FE/web/src/views/CareScheduleView.vue (POST /careschedules — 화면설명 기준 재배정; 목록조회 API 는 스펙 부재)
 - [x] Screen `정기 돌봄 설정` (`/recurring-carebookings/settings`) (→ API: API-21, API-32)  ←구현위치: FE/web/src/views/RecurringSettingsView.vue (POST /recurring-carebookings — 화면설명 기준 재배정, 충돌 A-2: 실제 API-34)
 
@@ -118,7 +118,7 @@
 - [x] Aggregate `CareBooking` (불변식 2개) [→ 돌봄 예약 서비스]  ←구현위치: BE/care-booking-service (startDate<=endDate DB CHECK; 이중 예약 방지 accept 재검사+자문잠금)
 - [x] Aggregate `RecurringCareBooking` (불변식 2개) [→ 돌봄 예약 서비스]  ←구현위치: BE/care-booking-service (repeatDays 비어있지 않음, status ACTIVE 로 생성; 회차 SCHEDULED 자동 생성)
 - [x] Aggregate `CareSchedule` (불변식 2개) [→ 돌봄 일정 서비스]  ←구현위치: BE/care-schedule-service (미래 날짜 POL-06, 반복 종료일 > 시작일)
-- [ ] Aggregate `DailyLog` (불변식 2개) [→ 돌봄 진행 서비스]  ←구현위치: 
+- [x] Aggregate `DailyLog` (불변식 2개) [→ 돌봄 진행 서비스]  ←구현위치: BE/care-progress-service (memo NOT NULL, careBookingId NOT NULL — DB NOT NULL 제약으로 강제)
 - [ ] Aggregate `WalkRecord` (불변식 2개) [→ 돌봄 진행 서비스]  ←구현위치: 
 - [ ] Aggregate `Dispute` (불변식 2개) [→ 분쟁 관리 서비스]  ←구현위치: 
 - [ ] Aggregate `Pet` (불변식 4개) [→ 펫 관리 서비스]  ←구현위치: 
